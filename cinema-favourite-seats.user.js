@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Cinema Favourite Seats
 // @namespace    cinema-favourite-seats
-// @version      10.1
+// @version      10.2
 // @description  Ulubione miejsca + auto-select + edycja F8: Multikino, Spektrum, GCF, Muzeum II WŚ, IKM, Helios, Cinema One, Cinema City, Kino Nowe Horyzonty (refaktor core)
 // @match        https://multikino.pl/*
 // @match        https://www.multikino.pl/*
@@ -19,6 +19,8 @@
 // @grant        GM_getValue
 // @grant        GM_setValue
 // @grant        GM_deleteValue
+// @grant        GM_listValues
+// @grant        GM_registerMenuCommand
 // @grant        unsafeWindow
 // @run-at       document-idle
 // ==/UserScript==
@@ -26,7 +28,7 @@
 (function () {
 'use strict';
 const SCRIPT_VERSION =
-    '10.1';
+    '10.2';
 
 
 const host =
@@ -171,8 +173,218 @@ function outlineTheme(
 
 
 // ============================================================
+// EKSPORT / IMPORT USTAWIEŃ WSZYSTKICH KIN
+// ============================================================
+
+function createSettingsBackup(storage) {
+    const format = 'CinemaFavouriteSeatsSettings';
+    const maxBytes = 5 * 1024 * 1024;
+    const legacyKey = 'cinemaFavouriteSeats_multikinoGdansk';
+
+    function isSettingsKey(key) {
+        return typeof key === 'string' && key.length <= 500 && (
+            /^cinemaSeats\.calibration\.v1\.[a-z0-9ąćęłńóśźż_-]+\.room\.[a-z0-9ąćęłńóśźż_-]+$/i.test(key)
+            || /^cinemaSeats\.multikino\.(gdansk|wroclaw\.pasazGrunwaldzki)\.room\.\d+\.(vip|regular)$/.test(key)
+            || key === legacyKey
+        );
+    }
+
+    function isRecord(value) {
+        return value !== null && typeof value === 'object' && !Array.isArray(value);
+    }
+
+    function checkObject(value, depth = 0) {
+        if (depth > 12) throw new Error('Zbyt głęboko zagnieżdżone dane.');
+        if (!value || typeof value !== 'object') return;
+        for (const key of Object.keys(value)) {
+            if (['__proto__', 'constructor', 'prototype'].includes(key)) {
+                throw new Error('Niedozwolone pole w pliku ustawień.');
+            }
+            checkObject(value[key], depth + 1);
+        }
+    }
+
+    function isSeatLabel(value) {
+        return (typeof value === 'string' && value.trim().length > 0 && value.length <= 160)
+            || (Number.isSafeInteger(value) && value >= 0);
+    }
+
+    function validateEntry(entry) {
+        if (!isRecord(entry) || !isSettingsKey(entry.key)
+            || !Object.hasOwn(entry, 'value')) {
+            throw new Error('Nieprawidłowy wpis ustawień lub nieznany klucz.');
+        }
+        const value = typeof entry.value === 'string'
+            && (entry.key.includes('.calibration.') || entry.key === legacyKey)
+            ? JSON.parse(entry.value) : entry.value;
+        checkObject(value);
+        if (entry.key.includes('.calibration.')) {
+            if (!Array.isArray(value) || !value.length || value.length > 100
+                || !value.every(seat => isRecord(seat)
+                    && isSeatLabel(seat.row) && isSeatLabel(seat.seat))) {
+                throw new Error('Nieprawidłowa lista miejsc: ' + entry.key);
+            }
+        } else if (entry.key === legacyKey) {
+            if (!isRecord(value) || !Object.entries(value).every(([room, seats]) =>
+                /^\d+$/.test(room) && isRecord(seats)
+                && Object.entries(seats).every(([type, seat]) =>
+                    ['vip', 'regular'].includes(type)
+                    && typeof seat === 'string' && /^seat-[\w-]+$/.test(seat)))) {
+                throw new Error('Nieprawidłowe starsze ustawienia Multikina.');
+            }
+        } else if (typeof value !== 'string' || !/^seat-[\w-]+$/.test(value)) {
+            throw new Error('Nieprawidłowy identyfikator fotela: ' + entry.key);
+        }
+    }
+
+    function parse(text) {
+        if (typeof text !== 'string' || new Blob([text]).size > maxBytes) {
+            throw new Error('Plik ustawień jest zbyt duży (maksymalnie 5 MB).');
+        }
+        const backup = JSON.parse(text.replace(/^\uFEFF/, ''));
+        if (!isRecord(backup) || backup.format !== format || backup.version !== 1
+            || !Array.isArray(backup.settings) || backup.settings.length > 10000) {
+            throw new Error('Nieobsługiwany format lub wersja kopii ustawień.');
+        }
+        const keys = new Set();
+        for (const entry of backup.settings) {
+            validateEntry(entry);
+            if (keys.has(entry.key)) throw new Error('Powtórzony klucz: ' + entry.key);
+            keys.add(entry.key);
+        }
+        return backup;
+    }
+
+    function exportText() {
+        const settings = storage.list().filter(isSettingsKey).sort()
+            .map(key => ({ key, value: storage.get(key) }));
+        const text = JSON.stringify({
+            format, version: 1, scriptVersion: SCRIPT_VERSION,
+            exportedAt: new Date().toISOString(), settings
+        }, null, 2);
+        // Każda wygenerowana kopia musi nadawać się do ponownego importu.
+        parse(text);
+        return text;
+    }
+
+    function importText(text, confirmImport) {
+        const backup = parse(text);
+        if (!backup.settings.length) return { count: 0, cancelled: false };
+        const existing = new Set(storage.list());
+        const previous = backup.settings.map(({ key }) => ({
+            key, exists: existing.has(key), value: storage.get(key)
+        }));
+        const overwritten = previous.filter(entry => entry.exists).length;
+        if (!confirmImport({ count: backup.settings.length, overwritten })) {
+            return { count: 0, cancelled: true };
+        }
+        let attempted = 0;
+        try {
+            for (const { key, value } of backup.settings) {
+                attempted++;
+                storage.set(key, value);
+                if (JSON.stringify(storage.get(key)) !== JSON.stringify(value)) {
+                    throw new Error('Nie udało się zweryfikować zapisu: ' + key);
+                }
+            }
+        } catch (error) {
+            const failures = [];
+            for (const entry of previous.slice(0, attempted).reverse()) {
+                try {
+                    if (entry.exists) storage.set(entry.key, entry.value);
+                    else storage.remove(entry.key);
+                } catch (_) { failures.push(entry.key); }
+            }
+            if (failures.length) {
+                throw new Error('Import przerwany. Nie udało się przywrócić części ustawień: '
+                    + failures.join(', ') + '. Przywróć je z wcześniejszej kopii.');
+            }
+            throw new Error('Import przerwany; przywrócono poprzednie ustawienia. ' + error.message);
+        }
+        return { count: backup.settings.length, cancelled: false };
+    }
+
+    return { exportText, importText, maxBytes };
+}
+
+function installSettingsBackup() {
+    const backup = createSettingsBackup({
+        list: () => GM_listValues(),
+        get: key => GM_getValue(key),
+        set: (key, value) => GM_setValue(key, value),
+        remove: key => GM_deleteValue(key)
+    });
+    let importing = false;
+    const reportError = error => {
+        console.error('[Cinema Seats] Kopia ustawień:', error);
+        alert('Cinema Favourite Seats\n' + error.message);
+    };
+
+    GM_registerMenuCommand('Eksportuj ustawienia — wszystkie kina', () => {
+        let url;
+        let link;
+        try {
+            const text = backup.exportText();
+            if (!JSON.parse(text).settings.length) {
+                alert('Brak zapisanych ustawień. Ustaw miejsca za pomocą F8. '
+                    + 'Wbudowane kina, sale i domyślne miejsca są częścią skryptu.');
+                return;
+            }
+            url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+            link = document.createElement('a');
+            link.href = url;
+            link.download = 'cinema-favourite-seats-settings-'
+                + new Date().toISOString().replace(/[:.]/g, '-') + '.json';
+            link.hidden = true;
+            document.body.appendChild(link);
+            link.click();
+        } catch (error) { reportError(error); }
+        finally {
+            link?.remove();
+            if (url) setTimeout(() => URL.revokeObjectURL(url), 60000);
+        }
+    });
+
+    GM_registerMenuCommand('Importuj ustawienia z pliku…', () => {
+        if (importing) return;
+        importing = true;
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = '.json,application/json';
+        input.hidden = true;
+        const cleanup = () => { input.remove(); importing = false; };
+        input.addEventListener('cancel', cleanup, { once: true });
+        input.addEventListener('change', async () => {
+            try {
+                const file = input.files?.[0];
+                if (!file) return;
+                if (file.size > backup.maxBytes) throw new Error('Maksymalny rozmiar pliku to 5 MB.');
+                const result = backup.importText(await file.text(), ({ count, overwritten }) =>
+                    confirm('Zaimportować ustawienia Cinema Favourite Seats?\n\n'
+                        + 'Liczba wpisów: ' + count + '\n'
+                        + 'Istniejące wpisy do nadpisania: ' + overwritten + '\n\n'
+                        + 'Pozostałe ustawienia zostaną zachowane. '
+                        + 'Aby zachować kopię wcześniejszych ustawień, najpierw wyeksportuj obecną konfigurację.'));
+                if (result.cancelled) return;
+                alert(result.count
+                    ? 'Zaimportowano wpisów: ' + result.count + '. Odśwież otwarte strony kin, '
+                        + 'aby wczytać ustawienia. Odświeżenie może zmienić bieżący wybór miejsc.'
+                    : 'Plik nie zawiera zapisanych ustawień. Niczego nie zmieniono.');
+            } catch (error) { reportError(error); }
+            finally { cleanup(); }
+        }, { once: true });
+        try {
+            document.body.appendChild(input);
+            input.click();
+        } catch (error) { cleanup(); reportError(error); }
+    });
+}
+
+// ============================================================
 // ROUTER
 // ============================================================
+
+installSettingsBackup();
 
 const ROUTES = [
     [
