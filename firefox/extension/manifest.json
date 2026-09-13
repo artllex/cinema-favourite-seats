@@ -33,12 +33,12 @@
     }
   },
   "icons": {
-    "1254": "icons/SeatKeeper.png"
+    "1254": "icons/SeatKeeper-transparent.png"
   },
   "action": {
     "default_title": "SeatKeeper",
     "default_popup": "popup.html",
-    "default_icon": "icons/SeatKeeper.png"
+    "default_icon": "icons/SeatKeeper-transparent.png"
   },
   "options_ui": {
     "page": "options.html",
