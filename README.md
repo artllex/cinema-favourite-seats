@@ -4,7 +4,7 @@ A browser userscript that highlights favourite seats and automatically selects a
 
 **Violentmonkey is required to run this script.** Install the extension from the [official Violentmonkey website](https://violentmonkey.github.io/).
 
-Current script version: **10.1**.
+Current script version: **10.2**.
 
 ## Features
 
@@ -14,6 +14,7 @@ Current script version: **10.1**.
 - Set or update preferences directly on a seating plan with **F8**.
 - Use built-in seat preferences for selected auditoriums, or replace them with your own.
 - Handle dynamically updated seating plans with site-specific integrations.
+- Export saved settings for all cinemas to one JSON file and import them on another browser or computer.
 
 The script's on-page messages and source comments are primarily in Polish.
 
@@ -62,18 +63,36 @@ Open a screening's seating plan. The script attempts to detect the cinema and au
 
 Press **F8**, then follow the on-page prompts to select the **VIP** seat first and the **regular** seat second. Press **F8** again or **Esc** to leave calibration. Multikino uses its own calibration flow; the Enter and Shift + F8 actions listed above apply to the other integrations.
 
+## Export and import settings
+
+On any supported cinema website, open the **Violentmonkey extension menu** and find the commands belonging to **Cinema Favourite Seats**:
+
+- **Eksportuj ustawienia — wszystkie kina** (Export settings — all cinemas): downloads a dated `.json` file containing saved seat preferences and their cinema/auditorium identifiers across every supported integration, including both Multikino profiles and older saved Multikino settings. You do not need to visit each cinema separately.
+- **Importuj ustawienia z pliku…** (Import settings from a file): select an exported JSON file. The script validates the entire file and shows the number of entries and existing entries that will be overwritten before asking you to continue.
+
+Import merges the file into your settings. Entries present in the file replace matching saved entries; other settings remain unchanged. Export your existing settings first if you want to keep a copy. An empty backup makes no changes. Invalid or unsupported files are rejected before writing; if a storage write fails, the importer attempts to restore the previous values and reports the outcome.
+
+After importing, **reload the open cinema pages** to load the new preferences. Reloading can change your current seat selection, so choose an appropriate moment during your booking.
+
+The backup contains saved custom settings, not the cinema integrations and default seats embedded in the script. Install the same or a newer script version on the destination browser to retain those built-in definitions. If you only use built-in defaults and have never saved a preference, export explains that there are no saved settings to download.
+
+Files stay on your computer; this feature does not upload them to a server. Only the versioned JSON format exported by this menu is accepted (up to 5 MB). The older Multikino console-only export format is not an input format for this menu.
+
+To upgrade from 10.1, replace the existing script with the complete 10.2 file, including its updated metadata header, and save it in Violentmonkey. Keep the existing installation so its saved preferences are retained. Reload a supported page to make the new menu commands available.
+
 ## Storage and permissions
 
-Preferences are stored through Violentmonkey's `GM_getValue`, `GM_setValue`, and `GM_deleteValue` APIs. The script also requests `unsafeWindow` to interact with supported pages and expose its `CinemaSeats` helper API. It runs at `document-idle` on the HTTPS domains listed in its metadata.
+Preferences are stored through Violentmonkey's `GM_getValue`, `GM_setValue`, and `GM_deleteValue` APIs. `GM_listValues` enumerates saved settings across cinemas, and `GM_registerMenuCommand` provides the export/import commands. The script also requests `unsafeWindow` to interact with supported pages and expose its `CinemaSeats` helper API. It runs at `document-idle` on the HTTPS domains listed in its metadata.
 
 ## Source and validation
 
-This repository contains the supplied version 10.1 userscript. Conversation formatting was removed from the metadata and code-block wrapper so the file can be installed as JavaScript; the script's behaviour was preserved.
+The original 10.1 import preserved the supplied script, removing conversation formatting from its metadata and code-block wrapper. Version 10.2 adds file-based settings backup and restore without changing the cinema-specific seat-selection integrations.
 
 JavaScript syntax was checked with:
 
 ```sh
 node --check cinema-favourite-seats.user.js
+node --test tests/settings-backup.test.cjs
 ```
 
-Live booking flows have not been tested as part of this import. Cinema website changes may require updates to the relevant integration.
+Automated tests use simulated Violentmonkey storage and browser elements to cover cross-cinema export/import, merge behaviour, cancellation, malformed files, storage failure recovery, and the menu file flows. Live booking flows have not been tested as part of this update. Cinema website changes may require updates to the relevant integration.
