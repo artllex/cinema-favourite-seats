@@ -33,6 +33,7 @@
     }
   },
   "icons": {
+    "128": "icons/SeatKeeper-128.png",
     "1254": "icons/SeatKeeper-transparent.png"
   },
   "action": {
