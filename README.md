@@ -1,5 +1,7 @@
 # Cinema Favourite Seats
 
+**Standalone Firefox extension:** [SeatKeeper](firefox/README.md) — no Violentmonkey required. Includes a toolbar panel, searchable saved cinema/auditorium settings, and compatible JSON import/export. The original userscript remains available below.
+
 A browser userscript that highlights favourite seats and automatically selects an available preferred seat on supported Polish cinema booking websites.
 
 **Violentmonkey is required to run this script.** Install the extension from the [official Violentmonkey website](https://violentmonkey.github.io/).

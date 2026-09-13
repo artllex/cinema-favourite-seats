@@ -1,0 +1,38 @@
+:root { color-scheme: light; font-family: system-ui, sans-serif; color: #292342; background: #f6f4f0; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { max-width: 900px; margin: 48px auto; padding: 0 24px 40px; }
+header { display: flex; gap: 18px; align-items: center; margin-bottom: 32px; }
+header img { width: 58px; height: 58px; }
+h1 { margin: 0; font-size: 30px; letter-spacing: -.8px; }
+h2 { margin: 0 0 14px; font-size: 20px; }
+p { line-height: 1.6; }
+header p { margin: 3px 0 0; color: #706779; }
+.card { background: white; border: 1px solid #e4dfeb; border-radius: 18px; padding: 24px; margin-bottom: 20px; }
+.intro { background: #292342; color: white; }
+.intro p { color: #e0d8eb; }
+.intro kbd { background: #f4c779; color: #292342; padding: 4px 9px; border-radius: 6px; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
+button,.file-button { appearance: none; cursor: pointer; border: 1px solid #d3ccd9; border-radius: 10px; padding: 12px 18px; font: 600 14px system-ui; background: white; color: #292342; }
+button.primary { background: #674ca4; border-color: #674ca4; color: white; }
+button:hover { filter: brightness(.96); }
+button:disabled { opacity: .5; cursor: wait; }
+button:focus-visible,input:focus-visible { outline: 3px solid #b286ee; outline-offset: 3px; }
+.muted { color: #706779; font-size: 14px; }
+#notice { padding: 14px 18px; border-radius: 12px; background: #eaf3e8; white-space: pre-line; }
+#notice:empty { display: none; }
+#notice.error { background: #fde9e6; color: #862c21; }
+#preview { background: #fff7e7; border: 1px solid #eed19d; padding: 18px; border-radius: 12px; margin-top: 18px; }
+input[type=search] { width: 100%; padding: 12px; border: 1px solid #d3ccd9; border-radius: 10px; font: inherit; margin: 12px 0; }
+ul { padding-left: 20px; line-height: 1.7; }
+.saved-row { padding: 16px 0; border-top: 1px solid #eee9f1; }
+.saved-row strong { display: block; margin-bottom: 5px; }
+.saved-row span { font-size: 14px; color: #706779; overflow-wrap: anywhere; }
+[hidden] { display: none !important; }
+.popup { width: 340px; padding: 22px; }
+.popup header { margin-bottom: 20px; gap: 12px; }
+.popup header img { width: 42px; height: 42px; }
+.popup h1 { font-size: 24px; }
+.popup button { width: 100%; }
+footer { font-size: 13px; color: #706779; line-height: 1.6; }
+@media (max-width: 560px) { main { margin-top: 24px; padding: 0 16px 24px; } .card { padding: 20px; } }
