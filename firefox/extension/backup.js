@@ -1,5 +1,5 @@
 'use strict';
-const SCRIPT_VERSION = '1.0.0';
+const SCRIPT_VERSION = '1.1.0';
 function createSettingsBackup(storage) {
     const format = 'CinemaFavouriteSeatsSettings';
     const maxBytes = 5 * 1024 * 1024;

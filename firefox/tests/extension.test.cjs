@@ -27,7 +27,7 @@ function mock(initial = {}) {
 
 test('manifest declares a standalone restricted Firefox extension', () => {
     const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json')));
-    assert.equal(manifest.name, 'SeatKeeper');
+    assert.equal(manifest.name, '__MSG_extensionName__');
     assert.equal(manifest.manifest_version, 3);
     assert.deepEqual(manifest.permissions, ['storage']);
     assert.ok(manifest.browser_specific_settings.gecko.id);
@@ -87,8 +87,8 @@ test('does not lose a storage event received during initial loading', async () =
 
 test('imports a userscript 10.2 backup across cinema namespaces and exports it again', () => {
     const settings = [
-        { key: 'cinemaSeats.multikino.gdansk.room.2.vip', value: 'seat-19-9-16' },
-        { key: 'cinemaSeats.multikino.wroclaw.pasazGrunwaldzki.room.11.regular', value: 'seat-11-4-12' },
+        { key: 'cinemaSeats.multikino.gdansk.room.2.vip', value: 'seat-example-vip' },
+        { key: 'cinemaSeats.multikino.wroclaw.pasazGrunwaldzki.room.11.regular', value: 'seat-example-regular' },
         ...['knh', 'cinemacity-gdansk', 'helios-forum', 'cinemaone', 'gcf', 'ikm', 'museum1939', 'spektrum'].map(site =>
             ({ key: `cinemaSeats.calibration.v1.${site}.room.2`, value: JSON.stringify([{ row: 'VI', seat: 4 }]) }))
     ];
@@ -98,7 +98,7 @@ test('imports a userscript 10.2 backup across cinema namespaces and exports it a
     assert.equal(api.importText(backup, () => true).count, settings.length);
     assert.equal(data.unrelated, true);
     const exported = JSON.parse(api.exportText());
-    assert.equal(exported.scriptVersion, '1.0.0');
+    assert.equal(exported.scriptVersion, '1.1.0');
     assert.deepEqual(exported.settings.sort((a, b) => a.key.localeCompare(b.key)), settings.sort((a, b) => a.key.localeCompare(b.key)));
     assert.throws(() => api.importText('{"format":"bad"}', () => true));
 });

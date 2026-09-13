@@ -1,24 +1,18 @@
 (async function () {
 'use strict';
+await SeatKeeperI18n.init(browser);
 const settings = await SeatKeeperStorage(browser.storage, error => {
     console.error('[SeatKeeper]', error);
-    alert('SeatKeeper: nie udało się zapisać ustawień. Spróbuj ponownie.');
+    alert('SeatKeeper: ' + SeatKeeperI18n.t('saveError'));
 });
 const SCRIPT_VERSION =
-    '10.2';
-
+    '1.1.0';
 
 const host =
     location.hostname.toLowerCase();
 
-
 const UNIVERSAL_CALIBRATION_PREFIX =
     'cinemaSeats.calibration.v1';
-
-
-// ============================================================
-// WSPÓLNY CORE
-// ============================================================
 
 function delay(ms) {
 
@@ -27,7 +21,6 @@ function delay(ms) {
     );
 }
 
-
 function compactText(text) {
 
     return (text || '')
@@ -35,16 +28,13 @@ function compactText(text) {
         .trim();
 }
 
-
 function lowerText(text) {
 
     return compactText(text)
         .toLowerCase();
 }
 
-
 function getPageWindow() { return window; }
-
 
 function dispatchPageClick(
     element,
@@ -55,30 +45,24 @@ function dispatchPageClick(
         return false;
     }
 
-
     const rect =
         element.getBoundingClientRect();
-
 
     const page =
         getPageWindow();
 
-
     const MouseEventCtor =
         page.MouseEvent || MouseEvent;
-
 
     const clientX =
         coordinates?.x
         ??
         (rect.left + rect.width / 2);
 
-
     const clientY =
         coordinates?.y
         ??
         (rect.top + rect.height / 2);
-
 
     const options = {
         bubbles: true,
@@ -87,7 +71,6 @@ function dispatchPageClick(
         clientX,
         clientY
     };
-
 
     for (
         const type
@@ -106,10 +89,8 @@ function dispatchPageClick(
         );
     }
 
-
     return true;
 }
-
 
 function outlineTheme(
     primary
@@ -132,17 +113,6 @@ function outlineTheme(
                 )
     };
 }
-
-
-// ============================================================
-// EKSPORT / IMPORT USTAWIEŃ WSZYSTKICH KIN
-// ============================================================
-
-// ============================================================
-// ROUTER
-// ============================================================
-
-
 
 const ROUTES = [
     [
@@ -189,7 +159,6 @@ const ROUTES = [
     ]
 ];
 
-
 for (
     const [matches, init]
     of ROUTES
@@ -199,30 +168,12 @@ for (
         continue;
     }
 
-
     init();
 
     return;
 }
 
-
-// ============================================================
-// WSPÓLNE API
-// ============================================================
-
-function exposeApi(api) { /* Keep privileged helpers isolated from the page. */ }
-
-
-// ============================================================
-// WSPÓLNA KALIBRACJA F8 — POZA MULTIKINEM
-//
-// F8       -> rozpocznij / anuluj kalibrację
-// 1. klik  -> ulubione miejsce
-// 2. klik  -> miejsce alternatywne i zapis
-// Enter    -> po 1. kliku zapisz tylko ulubione
-// Esc      -> anuluj
-// Shift+F8 -> przywróć ustawienia wbudowane dla bieżącej sali
-// ============================================================
+function exposeApi(api) {  }
 
 function calibrationKeyPart(
     value
@@ -245,7 +196,6 @@ function calibrationKeyPart(
         'default';
 }
 
-
 function calibrationStorageKey(
     siteKey,
     room
@@ -257,7 +207,6 @@ function calibrationStorageKey(
         `room.${calibrationKeyPart(room)}`
     );
 }
-
 
 function readSeatPreferenceOverride(
     siteKey,
@@ -275,17 +224,14 @@ function readSeatPreferenceOverride(
                 null
             );
 
-
         if (!raw) {
             return null;
         }
-
 
         const parsed =
             typeof raw === 'string'
                 ? JSON.parse(raw)
                 : raw;
-
 
         if (
             !Array.isArray(parsed)
@@ -294,7 +240,6 @@ function readSeatPreferenceOverride(
         ) {
             return null;
         }
-
 
         return parsed
             .filter(
@@ -317,11 +262,9 @@ function readSeatPreferenceOverride(
             error
         );
 
-
         return null;
     }
 }
-
 
 function resolveSeatPreferences(
     siteKey,
@@ -330,17 +273,14 @@ function resolveSeatPreferences(
 ) {
 
     return (
-        readSeatPreferenceOverride(
-            siteKey,
-            room
-        )
+        readSeatPreferenceOverride(siteKey, room)
+        || readSeatPreferenceOverride(siteKey, "default")
         ||
         defaults
         ||
         null
     );
 }
-
 
 function saveSeatPreferenceOverride(
     siteKey,
@@ -359,7 +299,6 @@ function saveSeatPreferenceOverride(
         );
     }
 
-
     settings.set(
         calibrationStorageKey(
             siteKey,
@@ -370,7 +309,6 @@ function saveSeatPreferenceOverride(
         )
     );
 }
-
 
 function clearSeatPreferenceOverride(
     siteKey,
@@ -385,7 +323,6 @@ function clearSeatPreferenceOverride(
     );
 }
 
-
 function installUniversalSeatCalibration(
     options
 ) {
@@ -398,10 +335,8 @@ function installUniversalSeatCalibration(
         step: 0
     };
 
-
     const TOAST_ID =
         'cfs-universal-calibration-toast';
-
 
     function describe(
         preference
@@ -415,16 +350,14 @@ function installUniversalSeatCalibration(
                         preference
                     );
 
-
             if (result) {
                 return result;
             }
         }
 
         catch (_) {
-            // fallback niżej
+            
         }
-
 
         if (
             preference?.row !== undefined
@@ -438,7 +371,6 @@ function installUniversalSeatCalibration(
             );
         }
 
-
         if (
             preference?.dataTest
         ) {
@@ -446,21 +378,16 @@ function installUniversalSeatCalibration(
             return preference.dataTest;
         }
 
-
-        return 'wybrane miejsce';
+        return SeatKeeperI18n.t('selectedSeat');
     }
 
-
-    function toast(
-        message,
-        timeout = 5000
-    ) {
+    function toast(message, timeout = 5000) {
+        message = SeatKeeperI18n.message(message);
 
         let element =
             document.getElementById(
                 TOAST_ID
             );
-
 
         if (!element) {
 
@@ -469,10 +396,8 @@ function installUniversalSeatCalibration(
                     'div'
                 );
 
-
             element.id =
                 TOAST_ID;
-
 
             Object.assign(
                 element.style,
@@ -495,25 +420,20 @@ function installUniversalSeatCalibration(
                 }
             );
 
-
             document.body.appendChild(
                 element
             );
         }
 
-
         element.textContent =
             message;
-
 
         element.style.display =
             'block';
 
-
         clearTimeout(
             toast.timer
         );
-
 
         if (timeout > 0) {
 
@@ -529,18 +449,15 @@ function installUniversalSeatCalibration(
         }
     }
 
-
     function currentContext() {
 
         const room =
             options.detectRoom
                 ?.();
 
-
         const siteKey =
             options.getSiteKey
                 ?.();
-
 
         if (
             room === null
@@ -555,7 +472,6 @@ function installUniversalSeatCalibration(
             return null;
         }
 
-
         return {
             room:
                 String(room),
@@ -564,7 +480,6 @@ function installUniversalSeatCalibration(
         };
     }
 
-
     function stop(
         cancelled = false
     ) {
@@ -572,22 +487,17 @@ function installUniversalSeatCalibration(
         state.active =
             false;
 
-
         state.room =
             null;
-
 
         state.siteKey =
             null;
 
-
         state.primary =
             null;
 
-
         state.step =
             0;
-
 
         if (cancelled) {
 
@@ -597,7 +507,6 @@ function installUniversalSeatCalibration(
             );
         }
     }
-
 
     function commit(
         preferences
@@ -609,25 +518,20 @@ function installUniversalSeatCalibration(
             preferences
         );
 
-
         const label =
             preferences
                 .map(describe)
                 .join(' → ');
 
-
         const room =
             state.room;
 
-
         stop(false);
-
 
         toast(
             `✓ Sala ${room}: zapisano ${label}`,
             3500
         );
-
 
         try {
 
@@ -644,12 +548,10 @@ function installUniversalSeatCalibration(
         }
     }
 
-
     function start() {
 
         const context =
             currentContext();
-
 
         if (!context) {
 
@@ -658,30 +560,23 @@ function installUniversalSeatCalibration(
                 2500
             );
 
-
             return;
         }
-
 
         state.active =
             true;
 
-
         state.room =
             context.room;
-
 
         state.siteKey =
             context.siteKey;
 
-
         state.primary =
             null;
 
-
         state.step =
             1;
-
 
         toast(
             `Sala ${state.room}: kliknij ULUBIONE miejsce. ` +
@@ -689,7 +584,6 @@ function installUniversalSeatCalibration(
             0
         );
     }
-
 
     document.addEventListener(
         'keydown',
@@ -705,10 +599,8 @@ function installUniversalSeatCalibration(
                 event.stopPropagation();
                 event.stopImmediatePropagation();
 
-
                 const context =
                     currentContext();
-
 
                 if (!context) {
 
@@ -716,25 +608,20 @@ function installUniversalSeatCalibration(
                         'Nie udało się wykryć kina lub sali.'
                     );
 
-
                     return;
                 }
-
 
                 clearSeatPreferenceOverride(
                     context.siteKey,
                     context.room
                 );
 
-
                 stop(false);
-
 
                 toast(
                     `✓ Sala ${context.room}: przywrócono ustawienia wbudowane.`,
                     3000
                 );
-
 
                 try {
 
@@ -743,13 +630,11 @@ function installUniversalSeatCalibration(
                 }
 
                 catch (_) {
-                    // ignore
+                    
                 }
-
 
                 return;
             }
-
 
             if (
                 event.key === 'F8'
@@ -758,7 +643,6 @@ function installUniversalSeatCalibration(
                 event.preventDefault();
                 event.stopPropagation();
                 event.stopImmediatePropagation();
-
 
                 if (state.active) {
 
@@ -771,10 +655,8 @@ function installUniversalSeatCalibration(
                     start();
                 }
 
-
                 return;
             }
-
 
             if (
                 event.key === 'Escape'
@@ -786,13 +668,10 @@ function installUniversalSeatCalibration(
                 event.stopPropagation();
                 event.stopImmediatePropagation();
 
-
                 stop(true);
-
 
                 return;
             }
-
 
             if (
                 event.key === 'Enter'
@@ -808,7 +687,6 @@ function installUniversalSeatCalibration(
                 event.stopPropagation();
                 event.stopImmediatePropagation();
 
-
                 commit([
                     state.primary
                 ]);
@@ -816,7 +694,6 @@ function installUniversalSeatCalibration(
         },
         true
     );
-
 
     document.addEventListener(
         'click',
@@ -831,10 +708,8 @@ function installUniversalSeatCalibration(
                 return;
             }
 
-
             let preference =
                 null;
-
 
             try {
 
@@ -854,20 +729,16 @@ function installUniversalSeatCalibration(
                     error
                 );
 
-
                 return;
             }
-
 
             if (!preference) {
                 return;
             }
 
-
             event.preventDefault();
             event.stopPropagation();
             event.stopImmediatePropagation();
-
 
             if (
                 state.step === 1
@@ -877,10 +748,8 @@ function installUniversalSeatCalibration(
                     ...preference
                 };
 
-
                 state.step =
                     2;
-
 
                 toast(
                     `✓ Ulubione: ${describe(state.primary)}. ` +
@@ -889,10 +758,8 @@ function installUniversalSeatCalibration(
                     0
                 );
 
-
                 return;
             }
-
 
             if (
                 state.step === 2
@@ -902,18 +769,15 @@ function installUniversalSeatCalibration(
                     ...preference
                 };
 
-
                 const primaryJson =
                     JSON.stringify(
                         state.primary
                     );
 
-
                 const alternateJson =
                     JSON.stringify(
                         alternate
                     );
-
 
                 if (
                     primaryJson ===
@@ -924,10 +788,8 @@ function installUniversalSeatCalibration(
                         state.primary
                     ]);
 
-
                     return;
                 }
-
 
                 commit([
                     state.primary,
@@ -937,7 +799,6 @@ function installUniversalSeatCalibration(
         },
         true
     );
-
 
     return {
         isActive:
@@ -950,21 +811,17 @@ function installUniversalSeatCalibration(
             const context =
                 currentContext();
 
-
             if (!context) {
                 return false;
             }
-
 
             clearSeatPreferenceOverride(
                 context.siteKey,
                 context.room
             );
 
-
             options.onChanged
                 ?.();
-
 
             return true;
         },
@@ -973,11 +830,9 @@ function installUniversalSeatCalibration(
             const context =
                 currentContext();
 
-
             if (!context) {
                 return null;
             }
-
 
             return readSeatPreferenceOverride(
                 context.siteKey,
@@ -987,67 +842,17 @@ function installUniversalSeatCalibration(
     };
 }
 
-
-// ============================================================
-// ============================================================
-//
-// KINO NOWE HORYZONTY — WROCŁAW
-//
-// Sala 1: XII18
-// Sala 2: VI1
-// Sala 3: VI1
-// Sala 4: VI1
-// Sala 5: VI1
-// Sala 6: VI1
-// Sala 7: IX12
-//
-// KNH udostępnia numer rzędu i miejsca bezpośrednio na fotelu:
-//   .seat[rzad="12"][miejsce="18"]
-//
-// Stany:
-//   seat free   = dostępne
-//   seat taken  = niedostępne
-//   seat chosen = wybrane
-//
-// Wybór jest dwuetapowy:
-//   fotel -> "bilet normalny" -> seat chosen
-//
-// ============================================================
-// ============================================================
-
 function initKNH() {
 
     const CONFIG = {
-
-        '1': [
-            { row: 12, seat: 18 }
-        ],
-
-        '2': [
-            { row: 6, seat: 1 }
-        ],
-
-        '3': [
-            { row: 6, seat: 1 }
-        ],
-
-        '4': [
-            { row: 6, seat: 1 }
-        ],
-
-        '5': [
-            { row: 6, seat: 1 }
-        ],
-
-        '6': [
-            { row: 6, seat: 1 }
-        ],
-
-        '7': [
-            { row: 9, seat: 12 }
-        ]
-    };
-
+    "1": [],
+    "2": [],
+    "3": [],
+    "4": [],
+    "5": [],
+    "6": [],
+    "7": []
+};
 
     function getRoomPreferences(
         room
@@ -1060,7 +865,6 @@ function initKNH() {
         );
     }
 
-
     const BOX_PREFIX =
         'cfs-knh-outline-';
 
@@ -1070,18 +874,13 @@ function initKNH() {
     const TICKET_TIMEOUT_MS = 4500;
     const SELECT_TIMEOUT_MS = 4500;
 
-
     let outlineController = null;
     let mutationObserver = null;
     let runTimer = null;
     let running = false;
 
-    // Auto-select ma działać tylko raz dla danego seansu/sali.
-    // Po automatycznym wyborze użytkownik może ręcznie odznaczyć
-    // ulubione miejsce albo wybrać inne — observer nie wymusi go ponownie.
     let autoSelectionContextKey = null;
     let autoSelectionDone = false;
-
 
     function log(...args) {
 
@@ -1091,18 +890,9 @@ function initKNH() {
         );
     }
 
-
-
-
     const normalize = lowerText;
 
-
     const pageWindow = getPageWindow;
-
-
-    // ========================================================
-    // SALA
-    // ========================================================
 
     function detectRoom() {
 
@@ -1110,57 +900,23 @@ function initKNH() {
             (document.body?.innerText || '')
                 .replace(/\s+/g, ' ');
 
-
         const matches = [
             ...text.matchAll(
                 /\bsala\s*:?\s*([1-7])\b/gi
             )
         ];
 
-
         const found =
             matches
                 .map(match => match[1])
                 .find(room => CONFIG[room]);
 
-
         if (found) {
             return found;
         }
 
-
-        // Dodatkowe zabezpieczenie dla sal z unikalną
-        // preferencją. Przydaje się, gdy nagłówek seansu
-        // zostanie wstawiony chwilę później niż plan.
-        if (
-            document.querySelector(
-                '.seat[rzad="12"][miejsce="18"]'
-            )
-        ) {
-            return '1';
-        }
-
-
-        if (
-            document.querySelector(
-                '.seat[rzad="9"][miejsce="12"]'
-            )
-            &&
-            !document.querySelector(
-                '.seat[rzad="12"][miejsce="18"]'
-            )
-        ) {
-            return '7';
-        }
-
-
         return null;
     }
-
-
-    // ========================================================
-    // FOTEL
-    // ========================================================
 
     function findSeat(row, seat) {
 
@@ -1168,7 +924,6 @@ function initKNH() {
             `.seat[rzad="${Number(row)}"][miejsce="${Number(seat)}"]`
         );
     }
-
 
     function isSelected(row, seat) {
 
@@ -1179,12 +934,10 @@ function initKNH() {
         );
     }
 
-
     function isUnavailable(row, seat) {
 
         const element =
             findSeat(row, seat);
-
 
         return (
             !element
@@ -1193,12 +946,10 @@ function initKNH() {
         );
     }
 
-
     function isAvailable(row, seat) {
 
         const element =
             findSeat(row, seat);
-
 
         return Boolean(
             element
@@ -1213,21 +964,14 @@ function initKNH() {
         );
     }
 
-
-    // ========================================================
-    // CLICK
-    // ========================================================
-
     function dispatchClick(element, x = null, y = null) {
 
         if (!element) {
             return false;
         }
 
-
         const rect =
             element.getBoundingClientRect();
-
 
         if (
             rect.width <= 0
@@ -1237,13 +981,11 @@ function initKNH() {
             return false;
         }
 
-
         return dispatchPageClick(
             element,
             { x, y }
         );
     }
-
 
     function clickSeat(row, seat) {
 
@@ -1251,11 +993,6 @@ function initKNH() {
             findSeat(row, seat)
         );
     }
-
-
-    // ========================================================
-    // "BILET NORMALNY"
-    // ========================================================
 
     function findNormalTicket() {
 
@@ -1265,9 +1002,7 @@ function initKNH() {
                 NodeFilter.SHOW_TEXT
             );
 
-
         let node;
-
 
         while (
             (node = walker.nextNode())
@@ -1280,17 +1015,13 @@ function initKNH() {
                 continue;
             }
 
-
             const range =
                 document.createRange();
 
-
             range.selectNodeContents(node);
-
 
             const rect =
                 range.getBoundingClientRect();
-
 
             if (
                 rect.width <= 0
@@ -1300,16 +1031,13 @@ function initKNH() {
                 continue;
             }
 
-
             const parent =
                 node.parentElement;
-
 
             let clickable =
                 parent?.closest(
                     'button, a, [role="button"], [onclick]'
                 );
-
 
             if (!clickable) {
 
@@ -1322,7 +1050,6 @@ function initKNH() {
                         rect.height / 2
                     );
 
-
                 clickable =
                     hit?.closest(
                         'button, a, [role="button"], [onclick]'
@@ -1331,14 +1058,11 @@ function initKNH() {
                     hit;
             }
 
-
             clickable ||= parent;
-
 
             if (!clickable) {
                 continue;
             }
-
 
             return {
                 clickable,
@@ -1347,16 +1071,13 @@ function initKNH() {
             };
         }
 
-
         return null;
     }
-
 
     async function waitForNormalTicket(timeout = TICKET_TIMEOUT_MS) {
 
         const started =
             performance.now();
-
 
         while (
             performance.now() - started < timeout
@@ -1365,25 +1086,20 @@ function initKNH() {
             const option =
                 findNormalTicket();
 
-
             if (option) {
                 return option;
             }
 
-
             await delay(50);
         }
 
-
         return null;
     }
-
 
     async function waitForSelected(preference, timeout = SELECT_TIMEOUT_MS) {
 
         const started =
             performance.now();
-
 
         while (
             performance.now() - started < timeout
@@ -1398,14 +1114,11 @@ function initKNH() {
                 return true;
             }
 
-
             await delay(50);
         }
 
-
         return false;
     }
-
 
     function clickNormalTicket(option) {
 
@@ -1413,10 +1126,6 @@ function initKNH() {
             return false;
         }
 
-
-        // KNH używa zwykłego DIV-a z inline onclick="ct($(this))".
-        // Native .click() najpewniej wykonuje ten handler w kontekście
-        // strony. Jeżeli strona kiedyś zmieni markup, zostaje fallback.
         try {
 
             if (
@@ -1438,18 +1147,12 @@ function initKNH() {
             );
         }
 
-
         return dispatchClick(
             option.clickable,
             option.x,
             option.y
         );
     }
-
-
-    // ========================================================
-    // RAMKA
-    // ========================================================
 
     function clearOutlines() {
 
@@ -1462,15 +1165,12 @@ function initKNH() {
                     element.remove()
             );
 
-
         outlineController
             ?.abort();
-
 
         outlineController =
             null;
     }
-
 
     function drawOutline(preference, index = 0) {
 
@@ -1480,31 +1180,24 @@ function initKNH() {
                 preference.seat
             );
 
-
         if (!element) {
             return;
         }
 
-
         const id =
             BOX_PREFIX + index;
-
 
         document
             .getElementById(id)
             ?.remove();
 
-
         const box =
             document.createElement('div');
 
-
         box.id = id;
-
 
         const primary =
             index === 0;
-
 
         Object.assign(
             box.style,
@@ -1521,9 +1214,7 @@ function initKNH() {
             }
         );
 
-
         document.body.appendChild(box);
-
 
         function reposition() {
 
@@ -1533,7 +1224,6 @@ function initKNH() {
                     preference.seat
                 );
 
-
             if (!fresh) {
 
                 box.style.display =
@@ -1542,10 +1232,8 @@ function initKNH() {
                 return;
             }
 
-
             const rect =
                 fresh.getBoundingClientRect();
-
 
             if (
                 rect.width <= 0
@@ -1559,13 +1247,10 @@ function initKNH() {
                 return;
             }
 
-
             box.style.display =
                 'block';
 
-
             const PADDING = 3;
-
 
             box.style.left =
                 `${
@@ -1574,7 +1259,6 @@ function initKNH() {
                     PADDING
                 }px`;
 
-
             box.style.top =
                 `${
                     rect.top +
@@ -1582,13 +1266,11 @@ function initKNH() {
                     PADDING
                 }px`;
 
-
             box.style.width =
                 `${
                     rect.width +
                     PADDING * 2
                 }px`;
-
 
             box.style.height =
                 `${
@@ -1597,16 +1279,13 @@ function initKNH() {
                 }px`;
         }
 
-
         reposition();
-
 
         if (!outlineController) {
 
             outlineController =
                 new AbortController();
         }
-
 
         window.addEventListener(
             'scroll',
@@ -1619,7 +1298,6 @@ function initKNH() {
             }
         );
 
-
         window.addEventListener(
             'resize',
             reposition,
@@ -1631,11 +1309,9 @@ function initKNH() {
         );
     }
 
-
     function drawPreferences(preferences) {
 
         clearOutlines();
-
 
         preferences.forEach(
             (preference, index) =>
@@ -1645,11 +1321,6 @@ function initKNH() {
                 )
         );
     }
-
-
-    // ========================================================
-    // WYBÓR
-    // ========================================================
 
     async function choosePreference(preference) {
 
@@ -1662,7 +1333,6 @@ function initKNH() {
             return true;
         }
 
-
         if (
             !isAvailable(
                 preference.row,
@@ -1671,7 +1341,6 @@ function initKNH() {
         ) {
             return false;
         }
-
 
         if (
             !clickSeat(
@@ -1682,10 +1351,8 @@ function initKNH() {
             return false;
         }
 
-
         const normalTicket =
             await waitForNormalTicket();
-
 
         if (!normalTicket) {
 
@@ -1696,7 +1363,6 @@ function initKNH() {
 
             return false;
         }
-
 
         if (
             !clickNormalTicket(
@@ -1711,16 +1377,10 @@ function initKNH() {
             return false;
         }
 
-
         return await waitForSelected(
             preference
         );
     }
-
-
-    // ========================================================
-    // READY / RUN
-    // ========================================================
 
     function buildAutoSelectionContextKey(room) {
 
@@ -1729,7 +1389,6 @@ function initKNH() {
                 location.search
             );
 
-
         const eventId =
             params.get('eventId')
             ||
@@ -1737,12 +1396,10 @@ function initKNH() {
             ||
             location.pathname;
 
-
         return (
             `${eventId}|room:${room}`
         );
     }
-
 
     function syncAutoSelectionContext(room) {
 
@@ -1750,7 +1407,6 @@ function initKNH() {
             buildAutoSelectionContextKey(
                 room
             );
-
 
         if (
             key !==
@@ -1760,10 +1416,8 @@ function initKNH() {
             autoSelectionContextKey =
                 key;
 
-
             autoSelectionDone =
                 false;
-
 
             log(
                 'Nowy kontekst auto-select:',
@@ -1771,22 +1425,18 @@ function initKNH() {
             );
         }
 
-
         return key;
     }
-
 
     function currentContext() {
 
         const room =
             detectRoom();
 
-
         const preferences =
             room
                 ? getRoomPreferences(room)
                 : null;
-
 
         const hasTargetSeat =
             Boolean(
@@ -1800,14 +1450,12 @@ function initKNH() {
                 )
             );
 
-
         return {
             room,
             preferences,
             hasTargetSeat
         };
     }
-
 
     async function waitForReady() {
 
@@ -1820,7 +1468,6 @@ function initKNH() {
             const context =
                 currentContext();
 
-
             if (
                 context.room
                 &&
@@ -1831,16 +1478,13 @@ function initKNH() {
                 return context;
             }
 
-
             await delay(
                 READY_RETRY_MS
             );
         }
 
-
         return currentContext();
     }
-
 
     async function run() {
 
@@ -1848,15 +1492,12 @@ function initKNH() {
             return false;
         }
 
-
         running = true;
-
 
         try {
 
             const context =
                 await waitForReady();
-
 
             if (
                 !context.room
@@ -1874,30 +1515,23 @@ function initKNH() {
                 return false;
             }
 
-
             const {
                 room,
                 preferences
             } = context;
 
-
             syncAutoSelectionContext(
                 room
             );
-
 
             log(
                 `Sala ${room}:`,
                 preferences
             );
 
-
-            // Ramka pozostaje informacją o preferencji niezależnie
-            // od tego, czy użytkownik później odznaczy fotel.
             drawPreferences(
                 preferences
             );
-
 
             let selectedPreference =
                 preferences.find(
@@ -1910,15 +1544,10 @@ function initKNH() {
                 ||
                 null;
 
-
             if (selectedPreference) {
 
-                // Jeżeli miejsce było już zaznaczone przy pierwszym
-                // wejściu albo właśnie zaznaczył je nasz auto-select,
-                // uznajemy automatyczny wybór za zakończony.
                 autoSelectionDone =
                     true;
-
 
                 log(
                     `Preferowane miejsce było już wybrane: ` +
@@ -1928,11 +1557,6 @@ function initKNH() {
                 return true;
             }
 
-
-            // Kluczowa zasada: po pierwszym skutecznym auto-select
-            // nie wymuszamy ulubionego miejsca ponownie.
-            // Dzięki temu użytkownik może je ręcznie odznaczyć
-            // i wybrać dowolne inne miejsce.
             if (autoSelectionDone) {
 
                 log(
@@ -1943,15 +1567,12 @@ function initKNH() {
                 return true;
             }
 
-
             await delay(
                 INITIAL_SETTLE_MS
             );
 
-
             let hadSelectablePreference =
                 false;
-
 
             for (
                 const preference
@@ -1973,35 +1594,26 @@ function initKNH() {
                     continue;
                 }
 
-
                 hadSelectablePreference =
                     true;
-
 
                 log(
                     `Wybieram ` +
                     `R${preference.row}/M${preference.seat}...`
                 );
 
-
                 const success =
                     await choosePreference(
                         preference
                     );
-
 
                 if (success) {
 
                     selectedPreference =
                         preference;
 
-
-                    // Od tej chwili observer może jedynie odświeżać
-                    // ramkę. Nigdy nie zaznacza ponownie miejsca,
-                    // które użytkownik później ręcznie odznaczy.
                     autoSelectionDone =
                         true;
-
 
                     log(
                         `Wybrano ` +
@@ -2009,33 +1621,25 @@ function initKNH() {
                         '+ bilet normalny.'
                     );
 
-
                     await new Promise(
                         requestAnimationFrame
                     );
-
 
                     drawPreferences(
                         preferences
                     );
 
-
                     return true;
                 }
             }
 
-
-            // Jeżeli wszystkie preferowane miejsca były jednoznacznie
-            // niedostępne, nie próbujemy ich ponownie po każdej zmianie DOM.
             if (!hadSelectablePreference) {
                 autoSelectionDone = true;
             }
 
-
             drawPreferences(
                 preferences
             );
-
 
             return false;
         }
@@ -2056,13 +1660,11 @@ function initKNH() {
         }
     }
 
-
     function scheduleRun(ms = 120) {
 
         clearTimeout(
             runTimer
         );
-
 
         runTimer =
             setTimeout(
@@ -2072,7 +1674,6 @@ function initKNH() {
                 ms
             );
     }
-
 
     const calibration =
         installUniversalSeatCalibration({
@@ -2089,24 +1690,20 @@ function initKNH() {
                 const target =
                     event.target;
 
-
                 if (
                     !(target instanceof Element)
                 ) {
                     return null;
                 }
 
-
                 const seat =
                     target.closest(
                         '.seat[rzad][miejsce]'
                     );
 
-
                 if (!seat) {
                     return null;
                 }
-
 
                 const row =
                     Number(
@@ -2115,14 +1712,12 @@ function initKNH() {
                         )
                     );
 
-
                 const seatNumber =
                     Number(
                         seat.getAttribute(
                             'miejsce'
                         )
                     );
-
 
                 if (
                     !Number.isFinite(row)
@@ -2131,7 +1726,6 @@ function initKNH() {
                 ) {
                     return null;
                 }
-
 
                 return {
                     row,
@@ -2146,13 +1740,8 @@ function initKNH() {
 
             onChanged() {
 
-                // Kalibracja nie ma natychmiast wymuszać nowego
-                // miejsca na bieżącym seansie. Aktualizujemy tylko
-                // obwódki; nowy auto-select zadziała przy następnym
-                // kontekście/seansie.
                 autoSelectionDone =
                     true;
-
 
                 scheduleRun(
                     0
@@ -2161,11 +1750,6 @@ function initKNH() {
 
         });
 
-
-    // KNH doładowuje i podmienia fragmenty strony AJAX-em.
-    // Jednorazowe run() potrafi więc wykonać się zanim plan
-    // siedzeń faktycznie trafi do DOM. Obserwator uruchamia
-    // adapter ponownie, gdy pojawiają się/zmieniają fotele.
     mutationObserver =
         new MutationObserver(
             mutations => {
@@ -2184,7 +1768,6 @@ function initKNH() {
                                 return true;
                             }
 
-
                             return [
                                 ...mutation.addedNodes
                             ].some(
@@ -2200,13 +1783,11 @@ function initKNH() {
                         }
                     );
 
-
                 if (relevant) {
                     scheduleRun(100);
                 }
             }
         );
-
 
     mutationObserver.observe(
         document.documentElement,
@@ -2219,7 +1800,6 @@ function initKNH() {
             ]
         }
     );
-
 
     exposeApi({
         site: 'knh',
@@ -2242,7 +1822,6 @@ function initKNH() {
             const context =
                 currentContext();
 
-
             if (
                 context.room
                 &&
@@ -2256,51 +1835,13 @@ function initKNH() {
         }
     });
 
-
     log(
         'Adapter uruchomiony:',
         location.href
     );
 
-
     scheduleRun(0);
 }
-
-
-
-
-// ============================================================
-// ============================================================
-//
-// CINEMA CITY — STAROGARD GDAŃSKI + WROCŁAW KORONA
-//
-// Cinema City Starogard (x-cinema: 1095):
-// Sala 1: IX11 -> VIII11
-// Sala 2: VI1
-// Sala 3: VI1
-// Sala 4: VI1
-// Sala 5: IX9
-// Sala 6: VI1
-//
-// Cinema City Korona, Wrocław:
-// Sala 7: IX11
-// pozostałe sale: VI1
-//
-// Potwierdzony mechanizm:
-// - plan siedzeń: #svg-seatmap,
-// - pojedynczy fotel: mały <g> zawierający numer miejsca,
-// - rzędy rekonstruowane przez grupowanie foteli po osi Y,
-// - niedostępność: aria-description "miejsca niedostępne",
-//   tabindex="-1" lub klasa "ua" na <use>,
-// - klik: rect.seat-hit-area, sekwencja
-//   mousedown -> mouseup -> click,
-// - wybór potwierdzany przez .row-selection:
-//   "rząd:X miejsce:Y",
-// - ramki HTML są dopasowywane bezpośrednio do <rect>
-//   fotela, więc skala pozostaje poprawna przy zoomie/resize.
-//
-// ============================================================
-// ============================================================
 
 function initCinemaCity() {
 
@@ -2320,56 +1861,15 @@ function initCinemaCity() {
         'cfs-cinemacity-outline-';
 
     const STAROGARD_CONFIG = {
+    "1": [],
+    "2": [],
+    "3": [],
+    "4": [],
+    "5": [],
+    "6": []
+};
 
-        '1': [
-            { row: 9, seat: 11 },
-            { row: 8, seat: 11 }
-        ],
-
-        '2': [
-            { row: 6, seat: 1 }
-        ],
-
-        '3': [
-            { row: 6, seat: 1 }
-        ],
-
-        '4': [
-            { row: 6, seat: 1 }
-        ],
-
-        '5': [
-            { row: 9, seat: 9 }
-        ],
-
-        '6': [
-            { row: 6, seat: 1 }
-        ]
-    };
-
-
-    function getKoronaPreferences(
-        room
-    ) {
-
-        if (!room) {
-            return null;
-        }
-
-        if (
-            String(room) === '7'
-        ) {
-
-            return [
-                { row: 9, seat: 11 }
-            ];
-        }
-
-        return [
-            { row: 6, seat: 1 }
-        ];
-    }
-
+    function getKoronaPreferences() { return []; }
 
     const state = {
         context: null,
@@ -2379,15 +1879,7 @@ function initCinemaCity() {
         outlineController: null
     };
 
-
-    // ========================================================
-    // HELPERS
-    // ========================================================
-
     const normalize = lowerText;
-
-
-
 
     function log(
         ...args
@@ -2406,7 +1898,6 @@ function initCinemaCity() {
         );
     }
 
-
     function seatKey(
         row,
         seat
@@ -2416,11 +1907,6 @@ function initCinemaCity() {
             `${Number(row)}/${Number(seat)}`
         );
     }
-
-
-    // ========================================================
-    // KONTEKST KINA / SALI
-    // ========================================================
 
     function getCinemaId() {
 
@@ -2445,7 +1931,6 @@ function initCinemaCity() {
             return '';
         }
     }
-
 
     function detectCinemaProfile() {
 
@@ -2510,7 +1995,6 @@ function initCinemaCity() {
         return null;
     }
 
-
     function detectRoom() {
 
         const text =
@@ -2536,7 +2020,6 @@ function initCinemaCity() {
                 : null
         );
     }
-
 
     function getContext() {
 
@@ -2579,14 +2062,12 @@ function initCinemaCity() {
                 );
         }
 
-
         const preferences =
             resolveSeatPreferences(
                 `cinemacity.${profile.id}`,
                 room,
                 defaults
             );
-
 
         if (!preferences) {
             return null;
@@ -2605,11 +2086,6 @@ function initCinemaCity() {
             preferences
         };
     }
-
-
-    // ========================================================
-    // WYBRANE MIEJSCA
-    // ========================================================
 
     function getSelectedSeats() {
 
@@ -2648,7 +2124,6 @@ function initCinemaCity() {
         return result;
     }
 
-
     function isSelected(
         row,
         seat
@@ -2673,18 +2148,12 @@ function initCinemaCity() {
         );
     }
 
-
-    // ========================================================
-    // MAPA SALI
-    // ========================================================
-
     function getSeatMapSvg() {
 
         return document.querySelector(
             '#svg-seatmap'
         );
     }
-
 
     function buildSeatMap() {
 
@@ -2830,7 +2299,6 @@ function initCinemaCity() {
         return rows;
     }
 
-
     function findSeat(
         rowNumber,
         seatNumber
@@ -2876,11 +2344,6 @@ function initCinemaCity() {
         };
     }
 
-
-    // ========================================================
-    // DOSTĘPNOŚĆ
-    // ========================================================
-
     function getSeatUse(
         record
     ) {
@@ -2895,7 +2358,6 @@ function initCinemaCity() {
             null
         );
     }
-
 
     function getSeatDescription(
         record
@@ -2916,7 +2378,6 @@ function initCinemaCity() {
             )
         );
     }
-
 
     function isUnavailable(
         record
@@ -2955,7 +2416,6 @@ function initCinemaCity() {
         );
     }
 
-
     function isAvailable(
         record
     ) {
@@ -2968,11 +2428,6 @@ function initCinemaCity() {
             )
         );
     }
-
-
-    // ========================================================
-    // KLIK
-    // ========================================================
 
     function getSeatHitArea(
         record
@@ -2995,7 +2450,6 @@ function initCinemaCity() {
         );
     }
 
-
     function dispatchSeatClick(
         record
     ) {
@@ -3004,7 +2458,6 @@ function initCinemaCity() {
             getSeatHitArea(record)
         );
     }
-
 
     async function waitForSelected(
         preference,
@@ -3035,7 +2488,6 @@ function initCinemaCity() {
 
         return false;
     }
-
 
     async function tryPreference(
         preference
@@ -3115,11 +2567,6 @@ function initCinemaCity() {
         return false;
     }
 
-
-    // ========================================================
-    // RAMKI
-    // ========================================================
-
     function removeOutlines() {
 
         document
@@ -3138,7 +2585,6 @@ function initCinemaCity() {
             null;
     }
 
-
     function outlineStyle(
         index
     ) {
@@ -3147,7 +2593,6 @@ function initCinemaCity() {
             index === 0
         );
     }
-
 
     function drawOutlines(
         preferences
@@ -3286,11 +2731,6 @@ function initCinemaCity() {
         );
     }
 
-
-    // ========================================================
-    // UPDATE
-    // ========================================================
-
     async function update() {
 
         if (state.running) {
@@ -3372,9 +2812,6 @@ function initCinemaCity() {
                 selectedSeats.length > 0
             ) {
 
-                // Jeżeli użytkownik/session ma już wybrane
-                // inne miejsce, nie dokładamy automatycznie
-                // kolejnego biletu.
                 state.selectionFinished =
                     true;
 
@@ -3464,7 +2901,6 @@ function initCinemaCity() {
         }
     }
 
-
     const calibration =
         installUniversalSeatCalibration({
 
@@ -3472,7 +2908,6 @@ function initCinemaCity() {
 
                 const profile =
                     detectCinemaProfile();
-
 
                 return profile
                     ? `cinemacity.${profile.id}`
@@ -3488,28 +2923,23 @@ function initCinemaCity() {
                 const target =
                     event.target;
 
-
                 if (
                     !(target instanceof Element)
                 ) {
                     return null;
                 }
 
-
                 const group =
                     target.closest(
                         '#svg-seatmap g'
                     );
 
-
                 if (!group) {
                     return null;
                 }
 
-
                 const rows =
                     buildSeatMap();
-
 
                 for (
                     const row
@@ -3523,7 +2953,6 @@ function initCinemaCity() {
                                 group
                         );
 
-
                     if (seat) {
 
                         return {
@@ -3535,7 +2964,6 @@ function initCinemaCity() {
                     }
                 }
 
-
                 return null;
             },
 
@@ -3545,27 +2973,16 @@ function initCinemaCity() {
 
             onChanged() {
 
-                // Nie dokładamy automatycznie nowego biletu po
-                // kalibracji na bieżącej stronie. Odświeżamy tylko
-                // ramki; nowa preferencja będzie auto-wybrana przy
-                // kolejnym seansie/kontekście.
                 state.selectionFinished =
                     true;
 
-
                 state.selectedKey =
                     null;
-
 
                 update();
             }
 
         });
-
-
-    // ========================================================
-    // OBSERVER
-    // ========================================================
 
     let timer;
 
@@ -3615,11 +3032,6 @@ function initCinemaCity() {
             subtree: true
         }
     );
-
-
-    // ========================================================
-    // API
-    // ========================================================
 
     exposeApi({
 
@@ -3743,11 +3155,6 @@ function initCinemaCity() {
         }
     });
 
-
-    // ========================================================
-    // START
-    // ========================================================
-
     setTimeout(update, 250);
     setTimeout(update, 800);
     setTimeout(update, 1600);
@@ -3757,32 +3164,6 @@ function initCinemaCity() {
         `${SCRIPT_VERSION} Cinema City Starogard / Korona uruchomiona.`
     );
 }
-
-
-
-
-// ============================================================
-// ============================================================
-//
-// CINEMA ONE
-//
-// Sala 1: VI4
-// Sala 2: VI1
-// Sala 3: VI1
-// Sala 4: VI1
-// Sala 5: VI1
-// Sala 6: VIII10 -> VIII9
-//
-// Potwierdzony mechanizm:
-// - lokalizacja po etykiecie rzędu i numerze miejsca w SVG,
-// - auto-click: mousedown -> mouseup -> click,
-// - wybór potwierdzany przez ltlRow + ltlSeat,
-// - dostępność: biały fill tekstu SVG = miejsce dostępne,
-// - przezroczysty fill tekstu SVG = miejsce zajęte/niedostępne,
-// - ramki HTML nie modyfikują SVG.
-//
-// ============================================================
-// ============================================================
 
 function initCinemaOne() {
 
@@ -3794,33 +3175,13 @@ function initCinemaOne() {
         'cfs-cinemaone-outline-';
 
     const CONFIG = {
-
-        '1': [
-            { row: 'VI', seat: 4 }
-        ],
-
-        '2': [
-            { row: 'VI', seat: 1 }
-        ],
-
-        '3': [
-            { row: 'VI', seat: 1 }
-        ],
-
-        '4': [
-            { row: 'VI', seat: 1 }
-        ],
-
-        '5': [
-            { row: 'VI', seat: 1 }
-        ],
-
-        '6': [
-            { row: 'VIII', seat: 10 },
-            { row: 'VIII', seat: 9 }
-        ]
-    };
-
+    "1": [],
+    "2": [],
+    "3": [],
+    "4": [],
+    "5": [],
+    "6": []
+};
 
     const state = {
         context: null,
@@ -3828,7 +3189,6 @@ function initCinemaOne() {
         selectionFinished: false,
         selectedKey: null
     };
-
 
     function log(...args) {
 
@@ -3840,11 +3200,7 @@ function initCinemaOne() {
         }
     }
 
-
-
-
     const normalize = compactText;
-
 
     function seatKey(preference) {
         return (
@@ -3852,11 +3208,6 @@ function initCinemaOne() {
             `${preference.seat}`
         );
     }
-
-
-    // ========================================================
-    // SALA
-    // ========================================================
 
     function detectRoom() {
 
@@ -3875,7 +3226,6 @@ function initCinemaOne() {
             ? match[1]
             : null;
     }
-
 
     function getPreferences() {
 
@@ -3902,7 +3252,6 @@ function initCinemaOne() {
             preferences
         };
     }
-
 
     function syncContext(config) {
 
@@ -3933,11 +3282,6 @@ function initCinemaOne() {
         );
     }
 
-
-    // ========================================================
-    // WYBRANE BILETY
-    // ========================================================
-
     function isSelected(row, seat) {
 
         const rowElements = [
@@ -3963,8 +3307,6 @@ function initCinemaOne() {
             let container =
                 rowElement.parentElement;
 
-            // Szukamy pierwszego lokalnego rekordu,
-            // który zawiera element ltlSeat.
             for (
                 let level = 0;
                 container &&
@@ -3997,20 +3339,12 @@ function initCinemaOne() {
                     return true;
                 }
 
-                // To był lokalny rekord dla tego rzędu,
-                // ale z innym miejscem. Sprawdzamy następny
-                // element ltlRow zamiast kończyć całe wyszukiwanie.
                 break;
             }
         }
 
         return false;
     }
-
-
-    // ========================================================
-    // WIDOCZNE TEKSTY
-    // ========================================================
 
     function visibleTextsMatching(
         matcher
@@ -4069,11 +3403,6 @@ function initCinemaOne() {
 
         return result;
     }
-
-
-    // ========================================================
-    // RZĄD
-    // ========================================================
 
     function findRowY(row) {
 
@@ -4154,11 +3483,6 @@ function initCinemaOne() {
 
         return groups[0]?.y ?? null;
     }
-
-
-    // ========================================================
-    // FOTEL
-    // ========================================================
 
     function findSeat(row, seat) {
 
@@ -4241,11 +3565,6 @@ function initCinemaOne() {
         };
     }
 
-
-    // ========================================================
-    // DOSTĘPNOŚĆ
-    // ========================================================
-
     function getTextFill(record) {
 
         if (!record?.textElement) {
@@ -4260,7 +3579,6 @@ function initCinemaOne() {
         .replace(/\s+/g, '')
         .toLowerCase();
     }
-
 
     function isAvailable(record) {
 
@@ -4280,9 +3598,6 @@ function initCinemaOne() {
         const fill =
             getTextFill(record);
 
-        // Testy Cinema One:
-        // dostępne: rgb(255,255,255)
-        // zajęte:   rgba(0,0,0,0)
         return (
             fill ===
                 'rgb(255,255,255)' ||
@@ -4290,7 +3605,6 @@ function initCinemaOne() {
                 'rgba(255,255,255,1)'
         );
     }
-
 
     function isUnavailable(record) {
 
@@ -4310,11 +3624,6 @@ function initCinemaOne() {
         return !isAvailable(record);
     }
 
-
-    // ========================================================
-    // CLICK
-    // ========================================================
-
     function dispatchSeatClick(record) {
 
         dispatchPageClick(
@@ -4325,7 +3634,6 @@ function initCinemaOne() {
             }
         );
     }
-
 
     async function waitForSelection(
         preference,
@@ -4356,11 +3664,6 @@ function initCinemaOne() {
         return false;
     }
 
-
-    // ========================================================
-    // AUTOSELECT + FALLBACK
-    // ========================================================
-
     async function autoSelect(config) {
 
         if (
@@ -4370,8 +3673,6 @@ function initCinemaOne() {
             return false;
         }
 
-        // Jeśli preferowane miejsce jest już wybrane,
-        // nie klikamy niczego ponownie.
         for (
             const preference
             of config.preferences
@@ -4458,9 +3759,6 @@ function initCinemaOne() {
                 return true;
             }
 
-            // Jeśli miejsce wyglądało na dostępne, ale klik
-            // nie został potwierdzony, nie przechodzimy do
-            // fallbacku. Chroni to przed zaznaczeniem 2 miejsc.
             log(
                 seatKey(preference),
                 'brak potwierdzenia — nie wybieram fallbacku'
@@ -4478,11 +3776,6 @@ function initCinemaOne() {
 
         return false;
     }
-
-
-    // ========================================================
-    // RAMKI HTML
-    // ========================================================
 
     function ensureOutline(index) {
 
@@ -4527,7 +3820,6 @@ function initCinemaOne() {
         return box;
     }
 
-
     function removeOutlines() {
 
         document
@@ -4539,7 +3831,6 @@ function initCinemaOne() {
                     element.remove()
             );
     }
-
 
     function positionOutlines() {
 
@@ -4613,11 +3904,6 @@ function initCinemaOne() {
             );
     }
 
-
-    // ========================================================
-    // UPDATE
-    // ========================================================
-
     async function update() {
 
         const config =
@@ -4634,7 +3920,6 @@ function initCinemaOne() {
             return;
         }
 
-        // Plan może pojawić się chwilę po document-idle.
         const firstRecord =
             findSeat(
                 config.preferences[0].row,
@@ -4670,7 +3955,6 @@ function initCinemaOne() {
         }
     }
 
-
     const calibration =
         installUniversalSeatCalibration({
 
@@ -4690,11 +3974,9 @@ function initCinemaOne() {
                                 .test(text)
                     );
 
-
                 if (!numeric.length) {
                     return null;
                 }
-
 
                 numeric.sort(
                     (a, b) => {
@@ -4705,22 +3987,18 @@ function initCinemaOne() {
                                 a.y - event.clientY
                             );
 
-
                         const db =
                             Math.hypot(
                                 b.x - event.clientX,
                                 b.y - event.clientY
                             );
 
-
                         return da - db;
                     }
                 );
 
-
                 const nearest =
                     numeric[0];
-
 
                 if (
                     Math.hypot(
@@ -4731,17 +4009,14 @@ function initCinemaOne() {
                     return null;
                 }
 
-
                 const match =
                     nearest.text.match(
                         /^(\d+)/
                     );
 
-
                 if (!match) {
                     return null;
                 }
-
 
                 const rows = [
                     'I', 'II', 'III', 'IV', 'V',
@@ -4775,7 +4050,6 @@ function initCinemaOne() {
                             )
                     );
 
-
                 if (
                     !rows.length
                     ||
@@ -4786,7 +4060,6 @@ function initCinemaOne() {
                 ) {
                     return null;
                 }
-
 
                 return {
                     row:
@@ -4807,20 +4080,13 @@ function initCinemaOne() {
                 state.selectionFinished =
                     true;
 
-
                 state.selectedKey =
                     null;
-
 
                 update();
             }
 
         });
-
-
-    // ========================================================
-    // OBSERVER
-    // ========================================================
 
     let timer;
 
@@ -4828,8 +4094,6 @@ function initCinemaOne() {
         new MutationObserver(
             mutationList => {
 
-                // Ignorujemy mutacje powodowane wyłącznie
-                // przez nasze własne ramki.
                 const externalMutation =
                     mutationList.some(
                         mutation => {
@@ -4872,7 +4136,6 @@ function initCinemaOne() {
         }
     );
 
-
     window.addEventListener(
         'scroll',
         positionOutlines,
@@ -4889,11 +4152,6 @@ function initCinemaOne() {
             passive: true
         }
     );
-
-
-    // ========================================================
-    // API
-    // ========================================================
 
     exposeApi({
 
@@ -4967,11 +4225,6 @@ function initCinemaOne() {
         }
     });
 
-
-    // ========================================================
-    // START
-    // ========================================================
-
     setTimeout(update, 250);
     setTimeout(update, 700);
     setTimeout(update, 1400);
@@ -4981,29 +4234,6 @@ function initCinemaOne() {
         `${SCRIPT_VERSION} Cinema One uruchomiona.`
     );
 }
-
-
-// ============================================================
-// ============================================================
-//
-// HELIOS — TRÓJMIASTO
-//
-// Kina:
-// - GDAŃSK Galeria Metropolia — sale 1–7
-// - GDAŃSK Forum             — sale 1–9
-// - GDYNIA Centrum Riviera   — sale 1–8
-//
-// Mechanizm potwierdzony testami na wszystkich 3 lokalizacjach:
-// - mapa sali rekonstruowana z widocznych button.seat,
-// - rzędy grupowane po współrzędnej Y,
-// - dostępność: klasa "free",
-// - klik: mousedown -> mouseup -> click,
-// - potwierdzenie wyboru:
-//   app-selected-seats .seat -> "Rząd: X, miejsce: Y",
-// - ramki są zewnętrznymi elementami HTML i nie modyfikują foteli.
-//
-// ============================================================
-// ============================================================
 
 function initHelios() {
 
@@ -5020,139 +4250,69 @@ function initHelios() {
     const BOX_PREFIX =
         'cfs-helios-outline-';
 
-
-    // ========================================================
-    // KONFIGURACJA — 24 SALE
-    // ========================================================
-
     const CINEMAS = [
-
-        {
-            key: 'metropolia',
-            name: 'GDAŃSK Galeria Metropolia',
-            cinemaId:
-                'd09e2607-693f-479f-8deb-59a18add40eb',
-            aliases: [
-                'GDAŃSK Galeria Metropolia',
-                'Gdansk Galeria Metropolia',
-                'Galeria Metropolia'
-            ],
-            rooms: {
-                '1': [
-                    { row: 6, seat: 7 }
-                ],
-                '2': [
-                    { row: 6, seat: 1 }
-                ],
-                '3': [
-                    { row: 6, seat: 1 }
-                ],
-                '4': [
-                    { row: 7, seat: 5 }
-                ],
-                '5': [
-                    { row: 6, seat: 1 }
-                ],
-                '6': [
-                    { row: 6, seat: 1 }
-                ],
-                '7': [
-                    { row: 7, seat: 8 }
-                ]
-            }
-        },
-
-
-        {
-            key: 'forum',
-            name: 'GDAŃSK Forum',
-            cinemaId:
-                '60cfe883-55aa-4e28-be7f-233f589a34cb',
-            aliases: [
-                'GDAŃSK Forum',
-                'Gdansk Forum',
-                'Forum Gdańsk',
-                'Forum Gdansk'
-            ],
-            rooms: {
-                '1': [
-                    { row: 7, seat: 5 },
-                    { row: 8, seat: 8 }
-                ],
-                '2': [
-                    { row: 6, seat: 1 }
-                ],
-                '3': [
-                    { row: 6, seat: 1 }
-                ],
-                '4': [
-                    { row: 6, seat: 3 }
-                ],
-                '5': [
-                    { row: 6, seat: 1 }
-                ],
-                '6': [
-                    { row: 6, seat: 1 }
-                ],
-                '7': [
-                    { row: 6, seat: 1 }
-                ],
-                '8': [
-                    { row: 6, seat: 1 }
-                ],
-                '9': [
-                    { row: 6, seat: 9 }
-                ]
-            }
-        },
-
-
-        {
-            key: 'riviera',
-            name: 'GDYNIA Centrum Riviera',
-            cinemaId:
-                '0bdb21cd-cf7d-4efb-829f-d1913a666b83',
-            aliases: [
-                'GDYNIA Centrum Riviera',
-                'Gdynia Centrum Riviera',
-                'Centrum Riviera'
-            ],
-            rooms: {
-                '1': [
-                    { row: 11, seat: 15 },
-                    { row: 10, seat: 15 },
-                    { row: 9, seat: 14 }
-                ],
-                '2': [
-                    { row: 5, seat: 7 }
-                ],
-                '3': [
-                    { row: 6, seat: 12 }
-                ],
-                '4': [
-                    { row: 6, seat: 1 }
-                ],
-                '5': [
-                    { row: 6, seat: 10 }
-                ],
-                '6': [
-                    { row: 8, seat: 8 }
-                ],
-                '7': [
-                    { row: 6, seat: 1 }
-                ],
-                '8': [
-                    { row: 6, seat: 1 }
-                ]
-            }
+    {
+        "key": "metropolia",
+        "name": "GDAŃSK Galeria Metropolia",
+        "cinemaId": "d09e2607-693f-479f-8deb-59a18add40eb",
+        "aliases": [
+            "GDAŃSK Galeria Metropolia",
+            "Gdansk Galeria Metropolia",
+            "Galeria Metropolia"
+        ],
+        "rooms": {
+            "1": [],
+            "2": [],
+            "3": [],
+            "4": [],
+            "5": [],
+            "6": [],
+            "7": []
         }
-
-    ];
-
-
-    // ========================================================
-    // STAN
-    // ========================================================
+    },
+    {
+        "key": "forum",
+        "name": "GDAŃSK Forum",
+        "cinemaId": "60cfe883-55aa-4e28-be7f-233f589a34cb",
+        "aliases": [
+            "GDAŃSK Forum",
+            "Gdansk Forum",
+            "Forum Gdańsk",
+            "Forum Gdansk"
+        ],
+        "rooms": {
+            "1": [],
+            "2": [],
+            "3": [],
+            "4": [],
+            "5": [],
+            "6": [],
+            "7": [],
+            "8": [],
+            "9": []
+        }
+    },
+    {
+        "key": "riviera",
+        "name": "GDYNIA Centrum Riviera",
+        "cinemaId": "0bdb21cd-cf7d-4efb-829f-d1913a666b83",
+        "aliases": [
+            "GDYNIA Centrum Riviera",
+            "Gdynia Centrum Riviera",
+            "Centrum Riviera"
+        ],
+        "rooms": {
+            "1": [],
+            "2": [],
+            "3": [],
+            "4": [],
+            "5": [],
+            "6": [],
+            "7": [],
+            "8": []
+        }
+    }
+];
 
     const state = {
         context: null,
@@ -5160,7 +4320,6 @@ function initHelios() {
         selectionFinished: false,
         selectedKey: null
     };
-
 
     function log(...args) {
 
@@ -5172,15 +4331,7 @@ function initHelios() {
         }
     }
 
-
-
-
     const normalize = compactText;
-
-
-    // ========================================================
-    // KINO / SALA
-    // ========================================================
 
     function detectCinemaConfig() {
 
@@ -5201,7 +4352,6 @@ function initHelios() {
                 return byId;
             }
         }
-
 
         const text =
             normalize(
@@ -5229,14 +4379,12 @@ function initHelios() {
         return null;
     }
 
-
     function detectCinema() {
         return (
             detectCinemaConfig()?.name ||
             null
         );
     }
-
 
     function detectRoom() {
 
@@ -5258,7 +4406,6 @@ function initHelios() {
             ? String(match[1])
             : null;
     }
-
 
     function getPreferences() {
 
@@ -5293,11 +4440,6 @@ function initHelios() {
         };
     }
 
-
-    // ========================================================
-    // KONTEKST
-    // ========================================================
-
     function removeOutlines() {
 
         document
@@ -5308,7 +4450,6 @@ function initHelios() {
                 element => element.remove()
             );
     }
-
 
     function syncContext(config) {
 
@@ -5337,11 +4478,6 @@ function initHelios() {
         );
     }
 
-
-    // ========================================================
-    // REKONSTRUKCJA MAPY SALI
-    // ========================================================
-
     function buildSeatMap() {
 
         const walker =
@@ -5369,7 +4505,6 @@ function initHelios() {
                 continue;
             }
 
-
             const range =
                 document.createRange();
 
@@ -5385,7 +4520,6 @@ function initHelios() {
                 continue;
             }
 
-
             const button =
                 node.parentElement
                     ?.closest(
@@ -5396,7 +4530,6 @@ function initHelios() {
                 continue;
             }
 
-
             const buttonRect =
                 button.getBoundingClientRect();
 
@@ -5406,7 +4539,6 @@ function initHelios() {
             ) {
                 continue;
             }
-
 
             seats.push({
                 number: Number(text),
@@ -5420,7 +4552,6 @@ function initHelios() {
                 node
             });
         }
-
 
         seats.sort(
             (a, b) => a.y - b.y
@@ -5453,7 +4584,6 @@ function initHelios() {
                 rows.push(row);
             }
 
-
             row.seats.push(seat);
 
             row.y =
@@ -5465,7 +4595,6 @@ function initHelios() {
                 /
                 row.seats.length;
         }
-
 
         rows.sort(
             (a, b) => a.y - b.y
@@ -5487,7 +4616,6 @@ function initHelios() {
         return rows;
     }
 
-
     function findSeat(
         rowNumber,
         seatNumber,
@@ -5508,7 +4636,6 @@ function initHelios() {
             return null;
         }
 
-
         const seat =
             row.seats.find(
                 item =>
@@ -5520,7 +4647,6 @@ function initHelios() {
             return null;
         }
 
-
         return {
             row: Number(rowNumber),
             seat: Number(seatNumber),
@@ -5528,17 +4654,11 @@ function initHelios() {
         };
     }
 
-
     function seatKey(preference) {
         return (
             `${preference.row}:${preference.seat}`
         );
     }
-
-
-    // ========================================================
-    // WYBRANE MIEJSCA — PEWNE ŹRÓDŁO HELIOSA
-    // ========================================================
 
     function isSelected(
         row,
@@ -5561,11 +4681,6 @@ function initHelios() {
                 ) === wanted
         );
     }
-
-
-    // ========================================================
-    // DOSTĘPNOŚĆ
-    // ========================================================
 
     function isAvailable(record) {
 
@@ -5596,7 +4711,6 @@ function initHelios() {
         );
     }
 
-
     function isUnavailable(record) {
 
         if (!record?.button) {
@@ -5615,11 +4729,6 @@ function initHelios() {
         return !isAvailable(record);
     }
 
-
-    // ========================================================
-    // CLICK
-    // ========================================================
-
     function dispatchSeatClick(record) {
 
         dispatchPageClick(
@@ -5630,7 +4739,6 @@ function initHelios() {
             }
         );
     }
-
 
     async function waitForSelection(
         preference,
@@ -5661,11 +4769,6 @@ function initHelios() {
         return false;
     }
 
-
-    // ========================================================
-    // RETRY JEDNEGO MIEJSCA
-    // ========================================================
-
     async function selectPreferenceWithRetry(
         preference
     ) {
@@ -5687,7 +4790,6 @@ function initHelios() {
                     status: 'already-selected'
                 };
             }
-
 
             const record =
                 findSeat(
@@ -5713,7 +4815,6 @@ function initHelios() {
                 };
             }
 
-
             if (!isAvailable(record)) {
                 return {
                     success: false,
@@ -5721,14 +4822,12 @@ function initHelios() {
                 };
             }
 
-
             log(
                 `Klikam R${preference.row}/M${preference.seat} ` +
                 `(próba ${attempt}/${MAX_SELECT_ATTEMPTS})`
             );
 
             dispatchSeatClick(record);
-
 
             const selected =
                 await waitForSelection(
@@ -5742,7 +4841,6 @@ function initHelios() {
                 };
             }
 
-
             if (
                 attempt <
                 MAX_SELECT_ATTEMPTS
@@ -5753,17 +4851,11 @@ function initHelios() {
             }
         }
 
-
         return {
             success: false,
             status: 'not-selected'
         };
     }
-
-
-    // ========================================================
-    // AUTOSELECT + FALLBACKI
-    // ========================================================
 
     async function autoSelect(config) {
 
@@ -5773,12 +4865,6 @@ function initHelios() {
         ) {
             return false;
         }
-
-
-        // ----------------------------------------------------
-        // Jeśli któreś preferowane miejsce już jest wybrane,
-        // absolutnie nie klikamy żadnego następnego.
-        // ----------------------------------------------------
 
         for (
             const preference
@@ -5807,14 +4893,10 @@ function initHelios() {
             }
         }
 
-
         await delay(
             INITIAL_SELECT_DELAY_MS
         );
 
-
-        // Po opóźnieniu jeszcze raz sprawdzamy,
-        // czy strona nie przywróciła wyboru sama.
         for (
             const preference
             of config.preferences
@@ -5837,7 +4919,6 @@ function initHelios() {
             }
         }
 
-
         for (
             const preference
             of config.preferences
@@ -5853,7 +4934,6 @@ function initHelios() {
                 result.status
             );
 
-
             if (result.success) {
 
                 state.selectedKey =
@@ -5865,13 +4945,6 @@ function initHelios() {
                 return true;
             }
 
-
-            // Fallback przechodzi dalej wyłącznie wtedy,
-            // gdy bieżące miejsce jest jednoznacznie
-            // nieobecne albo niedostępne.
-            // Jeśli miejsce było dostępne, ale klik z jakiegoś
-            // powodu nie został potwierdzony, NIE wybieramy
-            // kolejnego miejsca, aby nie zaznaczyć dwóch foteli.
             if (
                 result.status ===
                     'not-selected'
@@ -5879,7 +4952,6 @@ function initHelios() {
                 return false;
             }
         }
-
 
         state.selectionFinished =
             true;
@@ -5890,11 +4962,6 @@ function initHelios() {
 
         return false;
     }
-
-
-    // ========================================================
-    // RAMKI HTML
-    // ========================================================
 
     function ensureOutline(index) {
 
@@ -5908,7 +4975,6 @@ function initHelios() {
             return box;
         }
 
-
         box =
             document.createElement('div');
 
@@ -5916,7 +4982,6 @@ function initHelios() {
 
         const primary =
             index === 0;
-
 
         Object.assign(
             box.style,
@@ -5941,7 +5006,6 @@ function initHelios() {
         return box;
     }
 
-
     function positionOutlines() {
 
         const config =
@@ -5951,7 +5015,6 @@ function initHelios() {
             removeOutlines();
             return;
         }
-
 
         const rows =
             buildSeatMap();
@@ -5975,7 +5038,6 @@ function initHelios() {
                     return;
                 }
 
-
                 box.style.display =
                     'block';
 
@@ -5995,9 +5057,6 @@ function initHelios() {
             }
         );
 
-
-        // Jeśli poprzednia sala miała więcej fallbacków,
-        // chowamy zbędne stare ramki.
         document
             .querySelectorAll(
                 `[id^="${BOX_PREFIX}"]`
@@ -6024,11 +5083,6 @@ function initHelios() {
             );
     }
 
-
-    // ========================================================
-    // UPDATE
-    // ========================================================
-
     async function update() {
 
         const config =
@@ -6039,13 +5093,11 @@ function initHelios() {
             return;
         }
 
-
         syncContext(config);
 
         if (state.running) {
             return;
         }
-
 
         const rows =
             buildSeatMap();
@@ -6054,7 +5106,6 @@ function initHelios() {
             return;
         }
 
-
         state.running = true;
 
         try {
@@ -6062,7 +5113,6 @@ function initHelios() {
             if (!state.selectionFinished) {
                 await autoSelect(config);
             }
-
 
             await new Promise(
                 requestAnimationFrame
@@ -6081,7 +5131,6 @@ function initHelios() {
         }
     }
 
-
     const calibration =
         installUniversalSeatCalibration({
 
@@ -6089,7 +5138,6 @@ function initHelios() {
 
                 const cinema =
                     detectCinemaConfig();
-
 
                 return cinema
                     ? `helios.${cinema.key}`
@@ -6105,28 +5153,23 @@ function initHelios() {
                 const target =
                     event.target;
 
-
                 if (
                     !(target instanceof Element)
                 ) {
                     return null;
                 }
 
-
                 const button =
                     target.closest(
                         'button.seat'
                     );
 
-
                 if (!button) {
                     return null;
                 }
 
-
                 const rows =
                     buildSeatMap();
-
 
                 for (
                     const row
@@ -6140,7 +5183,6 @@ function initHelios() {
                                 button
                         );
 
-
                     if (seat) {
 
                         return {
@@ -6151,7 +5193,6 @@ function initHelios() {
                         };
                     }
                 }
-
 
                 return null;
             },
@@ -6165,20 +5206,13 @@ function initHelios() {
                 state.selectionFinished =
                     true;
 
-
                 state.selectedKey =
                     null;
-
 
                 update();
             }
 
         });
-
-
-    // ========================================================
-    // OBSERVER
-    // ========================================================
 
     let timer;
 
@@ -6210,11 +5244,6 @@ function initHelios() {
         }
     );
 
-
-    // ========================================================
-    // SCROLL / RESIZE
-    // ========================================================
-
     window.addEventListener(
         'scroll',
         positionOutlines,
@@ -6231,11 +5260,6 @@ function initHelios() {
             passive: true
         }
     );
-
-
-    // ========================================================
-    // API
-    // ========================================================
 
     exposeApi({
 
@@ -6354,11 +5378,6 @@ function initHelios() {
 
     });
 
-
-    // ========================================================
-    // START
-    // ========================================================
-
     setTimeout(update, 300);
     setTimeout(update, 1200);
     setTimeout(update, 2500);
@@ -6369,47 +5388,12 @@ function initHelios() {
     );
 }
 
-
-// ============================================================
-// ============================================================
-//
-// IKM — INSTYTUT KULTURY MIEJSKIEJ
-//
-// PRIMARY:  rząd VIII / miejsce 9
-// FALLBACK: rząd VII  / miejsce 9
-//
-// iKSORIS / SVG:
-// - w           = dostępne,
-// - z           = niedostępne,
-// - ui-selected = wybrane.
-//
-// Ważne:
-// - fallback wybieramy tylko wtedy, gdy PRIMARY jest
-//   jednoznacznie niedostępne,
-// - najpierw auto-select na czystym SVG,
-// - potem zewnętrzne ramki HTML,
-// - bez reloadu,
-// - bez modyfikowania SVG.
-//
-// ============================================================
-// ============================================================
-
 function initIKM() {
 
     const DEBUG = true;
     const AUTO_SELECT = true;
 
-    const DEFAULT_PREFERENCES = [
-        {
-            row: 'VIII',
-            seat: 9
-        },
-        {
-            row: 'VII',
-            seat: 9
-        }
-    ];
-
+    const DEFAULT_PREFERENCES = [];
 
     function getPreferences() {
 
@@ -6421,7 +5405,6 @@ function initIKM() {
             )
             ||
             DEFAULT_PREFERENCES;
-
 
         return preferences.map(
             (preference, index) => ({
@@ -6452,7 +5435,6 @@ function initIKM() {
         selectedKey: null
     };
 
-
     function log(...args) {
 
         if (DEBUG) {
@@ -6462,13 +5444,6 @@ function initIKM() {
             );
         }
     }
-
-
-
-
-    // ========================================================
-    // WIDOCZNE WĘZŁY TEKSTOWE
-    // ========================================================
 
     function visibleTexts(value) {
 
@@ -6514,7 +5489,6 @@ function initIKM() {
         return result;
     }
 
-
     function median(values) {
 
         if (!values.length) {
@@ -6539,11 +5513,6 @@ function initIKM() {
         );
     }
 
-
-    // ========================================================
-    // POZIOM RZĘDU
-    // ========================================================
-
     function findRowY(row) {
 
         const labels =
@@ -6559,11 +5528,6 @@ function initIKM() {
             )
         );
     }
-
-
-    // ========================================================
-    // ZNAJDŹ MIEJSCE
-    // ========================================================
 
     function findSeat(
         row,
@@ -6612,17 +5576,11 @@ function initIKM() {
         };
     }
 
-
     function seatKey(preference) {
         return (
             `${preference.row}:${preference.seat}`
         );
     }
-
-
-    // ========================================================
-    // STANY iKSORIS
-    // ========================================================
 
     function isSelected(record) {
 
@@ -6634,7 +5592,6 @@ function initIKM() {
         );
     }
 
-
     function isUnavailable(record) {
 
         return Boolean(
@@ -6644,7 +5601,6 @@ function initIKM() {
                 .contains('z')
         );
     }
-
 
     function isAvailable(record) {
 
@@ -6664,11 +5620,6 @@ function initIKM() {
             !isUnavailable(record)
         );
     }
-
-
-    // ========================================================
-    // KONTEKST
-    // ========================================================
 
     function syncContext() {
 
@@ -6698,18 +5649,12 @@ function initIKM() {
         );
     }
 
-
-    // ========================================================
-    // KLIK SVG
-    // ========================================================
-
     function dispatchSeatClick(textElement) {
 
         dispatchPageClick(
             textElement
         );
     }
-
 
     async function waitForSelection(
         preference,
@@ -6738,11 +5683,6 @@ function initIKM() {
 
         return false;
     }
-
-
-    // ========================================================
-    // PRÓBA WYBORU JEDNEGO MIEJSCA Z RETRY
-    // ========================================================
 
     async function selectPreferenceWithRetry(
         preference
@@ -6807,33 +5747,19 @@ function initIKM() {
         return false;
     }
 
-
-    // ========================================================
-    // AUTO-SELECT
-    //
-    // PRIMARY VIII9 ma pierwszeństwo.
-    // FALLBACK VII9 wybieramy tylko, gdy VIII9 ma klasę z,
-    // czyli jest jednoznacznie niedostępne.
-    // ========================================================
-
     async function autoSelect() {
 
         if (!AUTO_SELECT) {
             return false;
         }
 
-
         const preferences =
             getPreferences();
-
 
         if (!preferences.length) {
             return false;
         }
 
-
-        // Bezpieczeństwo: jeśli którekolwiek z naszych miejsc
-        // jest już wybrane, nie klikamy drugiego.
         for (
             const preference
             of preferences
@@ -6845,40 +5771,32 @@ function initIKM() {
                     preference.seat
                 );
 
-
             if (isSelected(record)) {
 
                 state.selectedKey =
                     seatKey(preference);
 
-
                 state.selectionFinished =
                     true;
-
 
                 log(
                     `Już zaznaczone: ${preference.row}/${preference.seat}`
                 );
 
-
                 return true;
             }
         }
-
 
         if (state.selectionFinished) {
             return false;
         }
 
-
         await delay(
             INITIAL_SELECT_DELAY_MS
         );
 
-
         const primary =
             preferences[0];
-
 
         const primaryRecord =
             findSeat(
@@ -6886,27 +5804,21 @@ function initIKM() {
                 primary.seat
             );
 
-
         if (!primaryRecord?.textElement) {
             return false;
         }
-
 
         if (isSelected(primaryRecord)) {
 
             state.selectedKey =
                 seatKey(primary);
 
-
             state.selectionFinished =
                 true;
-
 
             return true;
         }
 
-
-        // PRIMARY jest dostępne -> próbujemy wyłącznie PRIMARY.
         if (isAvailable(primaryRecord)) {
 
             const selected =
@@ -6914,25 +5826,20 @@ function initIKM() {
                     primary
                 );
 
-
             if (selected) {
 
                 state.selectedKey =
                     seatKey(primary);
 
-
                 state.selectionFinished =
                     true;
-
 
                 log(
                     `✓ Zaznaczono ${primary.row}/${primary.seat}`
                 );
 
-
                 return true;
             }
-
 
             log(
                 `${primary.row}/${primary.seat} jest dostępne, ` +
@@ -6940,32 +5847,25 @@ function initIKM() {
                 'Nie wybieram fallbacku.'
             );
 
-
             return false;
         }
 
-
-        // FALLBACK tylko wtedy, gdy PRIMARY jest jawnie zablokowane.
         if (isUnavailable(primaryRecord)) {
 
             const fallback =
                 preferences[1];
-
 
             if (!fallback) {
 
                 state.selectionFinished =
                     true;
 
-
                 log(
                     'PRIMARY niedostępne, brak miejsca alternatywnego.'
                 );
 
-
                 return false;
             }
-
 
             const fallbackRecord =
                 findSeat(
@@ -6973,82 +5873,62 @@ function initIKM() {
                     fallback.seat
                 );
 
-
             if (!fallbackRecord?.textElement) {
                 return false;
             }
-
 
             if (isSelected(fallbackRecord)) {
 
                 state.selectedKey =
                     seatKey(fallback);
 
-
                 state.selectionFinished =
                     true;
 
-
                 return true;
             }
-
 
             if (isUnavailable(fallbackRecord)) {
 
                 state.selectionFinished =
                     true;
 
-
                 log(
                     'PRIMARY i FALLBACK są niedostępne.'
                 );
 
-
                 return false;
             }
-
 
             if (!isAvailable(fallbackRecord)) {
                 return false;
             }
-
 
             const selected =
                 await selectPreferenceWithRetry(
                     fallback
                 );
 
-
             if (selected) {
 
                 state.selectedKey =
                     seatKey(fallback);
 
-
                 state.selectionFinished =
                     true;
-
 
                 log(
                     `✓ Zaznaczono fallback ${fallback.row}/${fallback.seat}`
                 );
 
-
                 return true;
             }
-
 
             return false;
         }
 
-
         return false;
     }
-
-
-    // ========================================================
-    // RAMKI HTML — NIE DOTYKAJĄ SVG
-    // ========================================================
 
     function ensureOutline(preference) {
 
@@ -7095,7 +5975,6 @@ function initIKM() {
         return box;
     }
 
-
     function positionOutline(preference) {
 
         const box =
@@ -7134,12 +6013,10 @@ function initIKM() {
         return true;
     }
 
-
     function positionOutlines() {
 
         const preferences =
             getPreferences();
-
 
         for (
             const preference
@@ -7149,7 +6026,6 @@ function initIKM() {
                 preference
             );
         }
-
 
         if (
             preferences.length < 2
@@ -7167,11 +6043,6 @@ function initIKM() {
         }
     }
 
-
-    // ========================================================
-    // UPDATE
-    // ========================================================
-
     async function update() {
 
         syncContext();
@@ -7183,14 +6054,11 @@ function initIKM() {
         const preferences =
             getPreferences();
 
-
         const primaryPreference =
             preferences[0];
 
-
         const fallbackPreference =
             preferences[1];
-
 
         const primary =
             primaryPreference
@@ -7200,7 +6068,6 @@ function initIKM() {
                 )
                 : null;
 
-
         const fallback =
             fallbackPreference
                 ? findSeat(
@@ -7208,7 +6075,6 @@ function initIKM() {
                     fallbackPreference.seat
                 )
                 : null;
-
 
         if (!primary && !fallback) {
 
@@ -7256,7 +6122,6 @@ function initIKM() {
         }
     }
 
-
     const calibration =
         installUniversalSeatCalibration({
 
@@ -7290,11 +6155,9 @@ function initIKM() {
                                     )
                                     .trim();
 
-
                             const rect =
                                 element
                                     .getBoundingClientRect();
-
 
                             return {
                                 element,
@@ -7335,10 +6198,8 @@ function initIKM() {
                             )
                     );
 
-
                 const nearest =
                     candidates[0];
-
 
                 if (
                     !nearest
@@ -7350,7 +6211,6 @@ function initIKM() {
                 ) {
                     return null;
                 }
-
 
                 const rows = [
                     'I', 'II', 'III', 'IV', 'V',
@@ -7384,7 +6244,6 @@ function initIKM() {
                             )
                     );
 
-
                 if (
                     !rows.length
                     ||
@@ -7395,7 +6254,6 @@ function initIKM() {
                 ) {
                     return null;
                 }
-
 
                 return {
                     row:
@@ -7416,20 +6274,13 @@ function initIKM() {
                 state.selectionFinished =
                     true;
 
-
                 state.selectedKey =
                     null;
-
 
                 positionOutlines();
             }
 
         });
-
-
-    // ========================================================
-    // OBSERVER
-    // ========================================================
 
     let timer;
 
@@ -7460,11 +6311,6 @@ function initIKM() {
         }
     );
 
-
-    // ========================================================
-    // SCROLL / RESIZE
-    // ========================================================
-
     window.addEventListener(
         'scroll',
         positionOutlines,
@@ -7481,11 +6327,6 @@ function initIKM() {
             passive: true
         }
     );
-
-
-    // ========================================================
-    // API
-    // ========================================================
 
     exposeApi({
 
@@ -7547,11 +6388,6 @@ function initIKM() {
 
     });
 
-
-    // ========================================================
-    // START
-    // ========================================================
-
     setTimeout(update, 300);
     setTimeout(update, 1200);
     setTimeout(update, 2500);
@@ -7562,34 +6398,12 @@ function initIKM() {
     );
 }
 
-
-// ============================================================
-// ============================================================
-//
-// MUZEUM II WOJNY ŚWIATOWEJ
-//
-// Rząd 4 / miejsce 8
-//
-// Ważne:
-// - najpierw auto-select na czystym SVG,
-// - potem zewnętrzna ramka HTML,
-// - bez reloadu,
-// - bez modyfikowania SVG.
-//
-// ============================================================
-// ============================================================
-
 function initMuseum1939() {
 
     const DEBUG = true;
     const AUTO_SELECT = true;
 
-    const DEFAULT_PREFERENCES = [
-        {
-            row: 4,
-            seat: 8
-        }
-    ];
+    const DEFAULT_PREFERENCES = [];
 
     const BOX_PREFIX =
         'cfs-museum-outline-';
@@ -7606,7 +6420,6 @@ function initMuseum1939() {
         selectedKey: null
     };
 
-
     function log(...args) {
 
         if (DEBUG) {
@@ -7616,9 +6429,6 @@ function initMuseum1939() {
             );
         }
     }
-
-
-
 
     function getPreferences() {
 
@@ -7632,11 +6442,6 @@ function initMuseum1939() {
             DEFAULT_PREFERENCES
         );
     }
-
-
-    // ========================================================
-    // WIDOCZNE WĘZŁY TEKSTOWE
-    // ========================================================
 
     function visibleTexts(value) {
 
@@ -7687,11 +6492,6 @@ function initMuseum1939() {
 
         return result;
     }
-
-
-    // ========================================================
-    // POZIOM RZĘDU
-    // ========================================================
 
     function findRowY(row) {
 
@@ -7761,11 +6561,6 @@ function initMuseum1939() {
             ?.y ?? null;
     }
 
-
-    // ========================================================
-    // MIEJSCE
-    // ========================================================
-
     function findSeat(
         row,
         seatNumber
@@ -7827,7 +6622,6 @@ function initMuseum1939() {
         };
     }
 
-
     function seatKey(
         preference
     ) {
@@ -7837,7 +6631,6 @@ function initMuseum1939() {
             `${preference.seat}`
         );
     }
-
 
     function isSelected(
         record
@@ -7853,7 +6646,6 @@ function initMuseum1939() {
         );
     }
 
-
     function isUnavailable(
         record
     ) {
@@ -7868,7 +6660,6 @@ function initMuseum1939() {
                 )
         );
     }
-
 
     function isAvailable(
         record
@@ -7894,11 +6685,6 @@ function initMuseum1939() {
             )
         );
     }
-
-
-    // ========================================================
-    // KONTEKST
-    // ========================================================
 
     function syncContext() {
 
@@ -7939,11 +6725,6 @@ function initMuseum1939() {
         );
     }
 
-
-    // ========================================================
-    // KLIK SVG
-    // ========================================================
-
     function dispatchSeatClick(
         textElement
     ) {
@@ -7952,7 +6733,6 @@ function initMuseum1939() {
             textElement
         );
     }
-
 
     async function waitForSelection(
         preference,
@@ -7988,7 +6768,6 @@ function initMuseum1939() {
 
         return false;
     }
-
 
     async function selectPreferenceWithRetry(
         preference
@@ -8057,11 +6836,6 @@ function initMuseum1939() {
 
         return false;
     }
-
-
-    // ========================================================
-    // AUTO-SELECT
-    // ========================================================
 
     async function autoSelect() {
 
@@ -8149,9 +6923,6 @@ function initMuseum1939() {
                 return true;
             }
 
-            // Tak jak w IKM: jeśli miejsce wygląda na dostępne,
-            // ale klik technicznie nie został potwierdzony,
-            // nie przeskakujemy od razu na fallback.
             if (isAvailable(record)) {
                 return false;
             }
@@ -8162,11 +6933,6 @@ function initMuseum1939() {
 
         return false;
     }
-
-
-    // ========================================================
-    // RAMKI HTML
-    // ========================================================
 
     function ensureOutline(
         index
@@ -8221,7 +6987,6 @@ function initMuseum1939() {
 
         return box;
     }
-
 
     function positionOutlines() {
 
@@ -8298,11 +7063,6 @@ function initMuseum1939() {
             );
     }
 
-
-    // ========================================================
-    // UPDATE
-    // ========================================================
-
     async function update() {
 
         syncContext();
@@ -8367,7 +7127,6 @@ function initMuseum1939() {
                 false;
         }
     }
-
 
     const calibration =
         installUniversalSeatCalibration({
@@ -8541,11 +7300,6 @@ function initMuseum1939() {
 
         });
 
-
-    // ========================================================
-    // OBSERVER
-    // ========================================================
-
     let timer;
 
     const observer =
@@ -8578,7 +7332,6 @@ function initMuseum1939() {
         }
     );
 
-
     window.addEventListener(
         'scroll',
         positionOutlines,
@@ -8595,7 +7348,6 @@ function initMuseum1939() {
             passive: true
         }
     );
-
 
     exposeApi({
 
@@ -8664,7 +7416,6 @@ function initMuseum1939() {
 
     });
 
-
     setTimeout(update, 300);
     setTimeout(update, 1200);
     setTimeout(update, 2500);
@@ -8675,130 +7426,45 @@ function initMuseum1939() {
     );
 }
 
-
-
 function initGCF() {
 
     const DEBUG =
         true;
 
-
     const AUTO_SELECT =
         true;
-
-
-    /*
-     * Po kliknięciu czekamy na:
-     *
-     * aria-pressed="true"
-     *
-     * To jest pewny mechanizm potwierdzenia
-     * zaznaczenia odkryty w DOM GCF.
-     */
 
     const SELECT_TIMEOUT_MS =
         1800;
 
-
     const SELECT_POLL_MS =
         100;
 
-
-    // ========================================================
-    // KONFIGURACJA SAL
-    // ========================================================
-
     const ROOMS = [
-
-        {
-            name:
-                'Sala Warszawa',
-
-            aliases: [
-                'Sala Warszawa'
-            ],
-
-            preferences: [
-
-                {
-                    row:
-                        'V',
-
-                    seat:
-                        11
-                },
-
-                {
-                    row:
-                        'VI',
-
-                    seat:
-                        11
-                }
-
-            ]
-        },
-
-
-        {
-            name:
-                'Goplana',
-
-            aliases: [
-                'Sala Goplana',
-                'Goplana'
-            ],
-
-            preferences: [
-
-                {
-                    row:
-                        'V',
-
-                    seat:
-                        7
-                },
-
-                {
-                    row:
-                        'V',
-
-                    seat:
-                        6
-                }
-
-            ]
-        },
-
-
-        {
-            name:
-                'Morskie Oko',
-
-            aliases: [
-                'Sala Morskie Oko',
-                'Morskie Oko'
-            ],
-
-            preferences: [
-
-                {
-                    row:
-                        'IV',
-
-                    seat:
-                        4
-                }
-
-            ]
-        }
-
-    ];
-
-
-    // ========================================================
-    // STAN
-    // ========================================================
+    {
+        "name": "Sala Warszawa",
+        "aliases": [
+            "Sala Warszawa"
+        ],
+        "preferences": []
+    },
+    {
+        "name": "Goplana",
+        "aliases": [
+            "Sala Goplana",
+            "Goplana"
+        ],
+        "preferences": []
+    },
+    {
+        "name": "Morskie Oko",
+        "aliases": [
+            "Sala Morskie Oko",
+            "Morskie Oko"
+        ],
+        "preferences": []
+    }
+];
 
     const state = {
 
@@ -8816,11 +7482,6 @@ function initGCF() {
 
     };
 
-
-    // ========================================================
-    // LOG
-    // ========================================================
-
     function log(
         ...args
     ) {
@@ -8836,23 +7497,7 @@ function initGCF() {
         }
     }
 
-
-    // ========================================================
-    // DELAY
-    // ========================================================
-
-
-
-    // ========================================================
-    // NORMALIZACJA
-    // ========================================================
-
     const normalize = compactText;
-
-
-    // ========================================================
-    // WYKRYCIE SALI
-    // ========================================================
 
     function detectRoomConfig() {
 
@@ -8862,7 +7507,6 @@ function initGCF() {
                     ?.innerText
             )
             .toLowerCase();
-
 
         for (
             const room
@@ -8876,7 +7520,6 @@ function initGCF() {
                             alias.toLowerCase()
                         )
                 );
-
 
             if (
                 found
@@ -8896,10 +7539,8 @@ function initGCF() {
             }
         }
 
-
         return null;
     }
-
 
     function detectRoom() {
 
@@ -8910,11 +7551,6 @@ function initGCF() {
             null
         );
     }
-
-
-    // ========================================================
-    // FOTELE GCF
-    // ========================================================
 
     function getSeatContainers() {
 
@@ -8939,11 +7575,6 @@ function initGCF() {
                 )
         );
     }
-
-
-    // ========================================================
-    // RZĄD
-    // ========================================================
 
     function readRow(
         container
@@ -8970,11 +7601,6 @@ function initGCF() {
         .toUpperCase();
     }
 
-
-    // ========================================================
-    // NUMER MIEJSCA
-    // ========================================================
-
     function readSeatNumber(
         container
     ) {
@@ -8993,7 +7619,6 @@ function initGCF() {
                 /(\d+)/
             );
 
-
         return match
 
             ? Number(
@@ -9002,11 +7627,6 @@ function initGCF() {
 
             : null;
     }
-
-
-    // ========================================================
-    // ZNAJDŹ MIEJSCE
-    // ========================================================
 
     function findSeat(
         row,
@@ -9019,12 +7639,10 @@ function initGCF() {
             )
             .toUpperCase();
 
-
         const wantedSeat =
             Number(
                 seatNumber
             );
-
 
         const container =
             getSeatContainers()
@@ -9044,21 +7662,12 @@ function initGCF() {
                             wantedSeat
                 );
 
-
         if (
             !container
         ) {
 
             return null;
         }
-
-
-        /*
-         * To już potwierdziliśmy ręcznie:
-         *
-         * grid-container znajduje się w prawdziwym
-         * klikalnym BUTTONIE.
-         */
 
         const button =
 
@@ -9074,7 +7683,6 @@ function initGCF() {
                     'button'
                 );
 
-
         const li =
             button
                 ?.closest(
@@ -9082,7 +7690,6 @@ function initGCF() {
                 )
             ||
             null;
-
 
         return {
 
@@ -9100,15 +7707,6 @@ function initGCF() {
 
         };
     }
-
-
-    // ========================================================
-    // CZY ZAZNACZONE
-    //
-    // PEWNY MECHANIZM GCF:
-    //
-    // aria-pressed="true"
-    // ========================================================
 
     function isSelected(
         record
@@ -9130,11 +7728,6 @@ function initGCF() {
         );
     }
 
-
-    // ========================================================
-    // JEDNOZNACZNIE NIEDOSTĘPNE
-    // ========================================================
-
     function isExplicitlyUnavailable(
         record
     ) {
@@ -9147,14 +7740,11 @@ function initGCF() {
             return true;
         }
 
-
         const button =
             record.button;
 
-
         const li =
             record.li;
-
 
         if (
             button.disabled
@@ -9162,7 +7752,6 @@ function initGCF() {
 
             return true;
         }
-
 
         if (
             button.getAttribute(
@@ -9173,7 +7762,6 @@ function initGCF() {
 
             return true;
         }
-
 
         const diagnostic = [
 
@@ -9206,7 +7794,6 @@ function initGCF() {
         )
         .toLowerCase();
 
-
         return (
             /disabled|unavailable|occupied|taken|reserved|sold|blocked|zaj[eę]t|niedost[eę]pn/
                 .test(
@@ -9214,11 +7801,6 @@ function initGCF() {
                 )
         );
     }
-
-
-    // ========================================================
-    // KLUCZ MIEJSCA
-    // ========================================================
 
     function seatKey(
         preference
@@ -9229,18 +7811,12 @@ function initGCF() {
         );
     }
 
-
-    // ========================================================
-    // KONTEKST SEANSU
-    // ========================================================
-
     function syncContext(
         room
     ) {
 
         const context =
             `${location.href}|${room.name}`;
-
 
         if (
             state.context ===
@@ -9250,22 +7826,17 @@ function initGCF() {
             return;
         }
 
-
         state.context =
             context;
-
 
         state.running =
             false;
 
-
         state.completed =
             false;
 
-
         state.selectedKey =
             null;
-
 
         log(
             'Nowy kontekst:',
@@ -9273,31 +7844,13 @@ function initGCF() {
         );
     }
 
-
-
-    // ========================================================
-    // ========================================================
-    //
-    // GCF — WIZUALNE OBRYSY
-    //
-    // Mechanizm potwierdzony testem:
-    //
-    // widoczny tekst rzędu + widoczny numer miejsca
-    // -> pozycja na ekranie
-    //
-    // ========================================================
-    // ========================================================
-
-
     const overlayHost =
         document.createElement(
             'div'
         );
 
-
     overlayHost.id =
         'cfs-gcf-overlays';
-
 
     Object.assign(
 
@@ -9330,16 +7883,10 @@ function initGCF() {
 
     );
 
-
     document.body
         .appendChild(
             overlayHost
         );
-
-
-    // ========================================================
-    // TWORZENIE OVERLAY
-    // ========================================================
 
     function createOverlay(
         index
@@ -9350,13 +7897,11 @@ function initGCF() {
                 'div'
             );
 
-
         overlay.dataset
             .cfsGcfOverlay =
                 String(
                     index
                 );
-
 
         Object.assign(
 
@@ -9389,7 +7934,6 @@ function initGCF() {
 
         );
 
-
         Object.assign(
             overlay.style,
             outlineTheme(
@@ -9397,21 +7941,12 @@ function initGCF() {
             )
         );
 
-
         overlayHost.appendChild(
             overlay
         );
 
-
         return overlay;
     }
-
-
-    /*
-     * Maksymalnie mamy obecnie:
-     *
-     * primary + fallback
-     */
 
     const overlays = [
 
@@ -9424,11 +7959,6 @@ function initGCF() {
         )
 
     ];
-
-
-    // ========================================================
-    // WIDOCZNE WĘZŁY TEKSTOWE
-    // ========================================================
 
     function visibleTexts(
         value
@@ -9443,13 +7973,10 @@ function initGCF() {
 
             );
 
-
         const result =
             [];
 
-
         let node;
-
 
         while (
             (
@@ -9470,25 +7997,16 @@ function initGCF() {
                 continue;
             }
 
-
             const range =
                 document.createRange();
-
 
             range.selectNodeContents(
                 node
             );
 
-
             const rect =
                 range
                     .getBoundingClientRect();
-
-
-            /*
-             * Hidden metadata GCF ma 0x0.
-             * Zostają tylko faktycznie widoczne napisy.
-             */
 
             if (
                 rect.width <=
@@ -9502,7 +8020,6 @@ function initGCF() {
 
                 continue;
             }
-
 
             result.push({
 
@@ -9521,14 +8038,8 @@ function initGCF() {
             });
         }
 
-
         return result;
     }
-
-
-    // ========================================================
-    // MEDIANA
-    // ========================================================
 
     function median(
         values
@@ -9540,7 +8051,6 @@ function initGCF() {
 
             return null;
         }
-
 
         const sorted =
             [
@@ -9555,13 +8065,11 @@ function initGCF() {
                     b
             );
 
-
         const middle =
             Math.floor(
                 sorted.length /
                 2
             );
-
 
         return (
             sorted.length %
@@ -9585,19 +8093,10 @@ function initGCF() {
         );
     }
 
-
-    // ========================================================
-    // POZYCJA GRAFICZNA MIEJSCA
-    // ========================================================
-
     function findVisualSeatPosition(
         row,
         seatNumber
     ) {
-
-        // ----------------------------------------------------
-        // Y rzędu
-        // ----------------------------------------------------
 
         const rowLabels =
             visibleTexts(
@@ -9606,19 +8105,12 @@ function initGCF() {
                 )
             );
 
-
         if (
             !rowLabels.length
         ) {
 
             return null;
         }
-
-
-        /*
-         * W GCF numer rzędu jest po obu stronach.
-         * Mediana Y daje środek rzędu.
-         */
 
         const rowY =
             median(
@@ -9628,7 +8120,6 @@ function initGCF() {
                 )
             );
 
-
         if (
             rowY ===
             null
@@ -9637,11 +8128,6 @@ function initGCF() {
             return null;
         }
 
-
-        // ----------------------------------------------------
-        // Numer miejsca
-        // ----------------------------------------------------
-
         const numbers =
             visibleTexts(
                 String(
@@ -9649,19 +8135,12 @@ function initGCF() {
                 )
             );
 
-
         if (
             !numbers.length
         ) {
 
             return null;
         }
-
-
-        /*
-         * Wybieramy numer miejsca położony
-         * najbliżej pionowo danego rzędu.
-         */
 
         numbers.sort(
             (
@@ -9682,20 +8161,13 @@ function initGCF() {
                 )
         );
 
-
         const target =
             numbers[
                 0
             ];
 
-
-        // ----------------------------------------------------
-        // Automatyczne szacowanie wielkości fotela
-        // ----------------------------------------------------
-
         const rowNumberNodes =
             [];
-
 
         for (
             let n = 1;
@@ -9727,7 +8199,6 @@ function initGCF() {
             }
         }
 
-
         const xs =
             rowNumberNodes
                 .map(
@@ -9743,10 +8214,8 @@ function initGCF() {
                         b
                 );
 
-
         const gaps =
             [];
-
 
         for (
             let i = 1;
@@ -9762,7 +8231,6 @@ function initGCF() {
                 xs[
                     i - 1
                 ];
-
 
             if (
                 gap >
@@ -9780,20 +8248,12 @@ function initGCF() {
             }
         }
 
-
-        /*
-         * Gdyby nie udało się policzyć odstępu,
-         * 52 px odpowiada układowi, który właśnie
-         * przetestowaliśmy.
-         */
-
         const gap =
             median(
                 gaps
             )
             ||
             52;
-
 
         const width =
             Math.max(
@@ -9811,7 +8271,6 @@ function initGCF() {
 
             );
 
-
         const height =
             Math.max(
 
@@ -9827,7 +8286,6 @@ function initGCF() {
                 )
 
             );
-
 
         return {
 
@@ -9846,11 +8304,6 @@ function initGCF() {
         };
     }
 
-
-    // ========================================================
-    // UKRYJ OVERLAY
-    // ========================================================
-
     function hideOverlay(
         overlay
     ) {
@@ -9858,11 +8311,6 @@ function initGCF() {
         overlay.style.display =
             'none';
     }
-
-
-    // ========================================================
-    // USTAW OVERLAY
-    // ========================================================
 
     function positionOverlay(
         overlay,
@@ -9878,7 +8326,6 @@ function initGCF() {
 
             );
 
-
         if (
             !position
         ) {
@@ -9887,20 +8334,11 @@ function initGCF() {
                 overlay
             );
 
-
             return false;
         }
 
-
         overlay.style.display =
             'block';
-
-
-        /*
-         * Overlay jest pozycjonowany w układzie dokumentu,
-         * a nie względem viewportu. Dzięki temu podczas scrollowania
-         * przesuwa się dokładnie razem z planem sali — bez opóźnienia.
-         */
 
         overlay.style.left =
             `${
@@ -9909,7 +8347,6 @@ function initGCF() {
                 position.width / 2
             }px`;
 
-
         overlay.style.top =
             `${
                 position.y +
@@ -9917,26 +8354,18 @@ function initGCF() {
                 position.height / 2
             }px`;
 
-
         overlay.style.width =
             `${
                 position.width
             }px`;
-
 
         overlay.style.height =
             `${
                 position.height
             }px`;
 
-
         return true;
     }
-
-
-    // ========================================================
-    // AKTUALIZUJ OBRYSY
-    // ========================================================
 
     function updateOverlays(
         room
@@ -9958,7 +8387,6 @@ function initGCF() {
                         return;
                     }
 
-
                     positionOverlay(
 
                         overlays[
@@ -9970,12 +8398,6 @@ function initGCF() {
                     );
                 }
             );
-
-
-        /*
-         * Sala Morskie Oko ma tylko jedno miejsce.
-         * Chowamy wtedy overlay fallbacku.
-         */
 
         for (
             let i =
@@ -9995,11 +8417,6 @@ function initGCF() {
         }
     }
 
-
-    // ========================================================
-    // CZEKAJ NA aria-pressed=true
-    // ========================================================
-
     async function waitUntilSelected(
         preference,
         timeoutMs =
@@ -10008,7 +8425,6 @@ function initGCF() {
 
         const started =
             performance.now();
-
 
         while (
             performance.now() -
@@ -10025,7 +8441,6 @@ function initGCF() {
 
                 );
 
-
             if (
                 isSelected(
                     fresh
@@ -10035,20 +8450,13 @@ function initGCF() {
                 return true;
             }
 
-
             await delay(
                 SELECT_POLL_MS
             );
         }
 
-
         return false;
     }
-
-
-    // ========================================================
-    // PRÓBA WYBRANIA JEDNEGO MIEJSCA
-    // ========================================================
 
     async function tryPreference(
         preference
@@ -10062,7 +8470,6 @@ function initGCF() {
                 preference.seat
 
             );
-
 
         if (
             !record
@@ -10079,11 +8486,6 @@ function initGCF() {
 
             };
         }
-
-
-        // ----------------------------------------------------
-        // Już zaznaczone
-        // ----------------------------------------------------
 
         if (
             isSelected(
@@ -10102,11 +8504,6 @@ function initGCF() {
             };
         }
 
-
-        // ----------------------------------------------------
-        // Jednoznacznie niedostępne
-        // ----------------------------------------------------
-
         if (
             isExplicitlyUnavailable(
                 record
@@ -10124,34 +8521,16 @@ function initGCF() {
             };
         }
 
-
-        // ----------------------------------------------------
-        // Klik
-        // ----------------------------------------------------
-
         log(
             `Klikam ${preference.row}/${preference.seat}`
         );
 
-
         record.button.click();
-
-
-        /*
-         * Najważniejsze:
-         *
-         * NIE przechodzimy od razu do fallbacku.
-         *
-         * Czekamy aż GCF potwierdzi:
-         *
-         * aria-pressed="true"
-         */
 
         const selected =
             await waitUntilSelected(
                 preference
             );
-
 
         return {
 
@@ -10167,11 +8546,6 @@ function initGCF() {
 
         };
     }
-
-
-    // ========================================================
-    // AUTOSELECT
-    // ========================================================
 
     async function autoSelect(
         room
@@ -10192,19 +8566,10 @@ function initGCF() {
             return false;
         }
 
-
         state.running =
             true;
 
-
         try {
-
-            // =================================================
-            // BEZPIECZEŃSTWO
-            //
-            // Jeśli któreś nasze miejsce jest już zaznaczone,
-            // NIE zaznaczamy drugiego.
-            // =================================================
 
             for (
                 const preference
@@ -10220,7 +8585,6 @@ function initGCF() {
 
                     );
 
-
                 if (
                     isSelected(
                         record
@@ -10232,24 +8596,16 @@ function initGCF() {
                             preference
                         );
 
-
                     state.completed =
                         true;
-
 
                     log(
                         `Już zaznaczone: ${preference.row}/${preference.seat}`
                     );
 
-
                     return true;
                 }
             }
-
-
-            // =================================================
-            // PRIORYTETY
-            // =================================================
 
             for (
                 const preference
@@ -10261,7 +8617,6 @@ function initGCF() {
                         preference
                     );
 
-
                 log(
 
                     `${preference.row}/${preference.seat}:`,
@@ -10269,12 +8624,6 @@ function initGCF() {
                     result.status
 
                 );
-
-
-                /*
-                 * Dopiero potwierdzone
-                 * aria-pressed=true kończy wybór.
-                 */
 
                 if (
                     result.success
@@ -10285,24 +8634,19 @@ function initGCF() {
                             preference
                         );
 
-
                     state.completed =
                         true;
-
 
                     return true;
                 }
             }
 
-
             state.completed =
                 true;
-
 
             log(
                 'Brak dostępnego preferowanego miejsca.'
             );
-
 
             return false;
 
@@ -10315,16 +8659,10 @@ function initGCF() {
         }
     }
 
-
-    // ========================================================
-    // UPDATE
-    // ========================================================
-
     function update() {
 
         const room =
             detectRoomConfig();
-
 
         if (
             !room
@@ -10334,66 +8672,42 @@ function initGCF() {
                 hideOverlay
             );
 
-
             return;
         }
-
 
         syncContext(
             room
         );
 
-
-        /*
-         * Obwódki są niezależne
-         * od zaznaczania.
-         */
-
         updateOverlays(
             room
         );
-
 
         autoSelect(
             room
         );
     }
 
-
-    // ========================================================
-    // RETRY
-    // ========================================================
-
     function retry() {
 
         state.running =
             false;
 
-
         state.completed =
             false;
-
 
         state.selectedKey =
             null;
 
-
         update();
-
 
         return true;
     }
-
-
-    // ========================================================
-    // REPOSITION
-    // ========================================================
 
     function reposition() {
 
         const room =
             detectRoomConfig();
-
 
         if (
             room
@@ -10404,7 +8718,6 @@ function initGCF() {
             );
         }
     }
-
 
     const calibration =
         installUniversalSeatCalibration({
@@ -10421,13 +8734,11 @@ function initGCF() {
                 const target =
                     event.target;
 
-
                 if (
                     !(target instanceof Element)
                 ) {
                     return null;
                 }
-
 
                 const container =
                     target.closest(
@@ -10441,23 +8752,19 @@ function initGCF() {
                             '.grid-container'
                         );
 
-
                 if (!container) {
                     return null;
                 }
-
 
                 const row =
                     readRow(
                         container
                     );
 
-
                 const seat =
                     readSeatNumber(
                         container
                     );
-
 
                 if (
                     !row
@@ -10468,7 +8775,6 @@ function initGCF() {
                 ) {
                     return null;
                 }
-
 
                 return {
                     row,
@@ -10485,23 +8791,15 @@ function initGCF() {
                 state.completed =
                     true;
 
-
                 state.selectedKey =
                     null;
-
 
                 update();
             }
 
         });
 
-
-    // ========================================================
-    // OBSERVER
-    // ========================================================
-
     let timer;
-
 
     const observer =
         new MutationObserver(
@@ -10511,7 +8809,6 @@ function initGCF() {
                     timer
                 );
 
-
                 timer =
                     setTimeout(
                         update,
@@ -10519,7 +8816,6 @@ function initGCF() {
                     );
             }
         );
-
 
     observer.observe(
         document.body,
@@ -10547,17 +8843,6 @@ function initGCF() {
         }
     );
 
-
-    // ========================================================
-    // RESIZE
-    // ========================================================
-
-    /*
-     * Nie aktualizujemy obrysów przy scrollu. Są absolutnie
-     * przypięte do dokumentu i przewijają się natywnie razem z salą.
-     * Przeliczenie jest potrzebne dopiero po zmianie układu strony.
-     */
-
     window.addEventListener(
 
         'resize',
@@ -10570,11 +8855,6 @@ function initGCF() {
         }
 
     );
-
-
-    // ========================================================
-    // API GCF
-    // ========================================================
 
     exposeApi({
 
@@ -10595,14 +8875,12 @@ function initGCF() {
             const room =
                 detectRoomConfig();
 
-
             if (
                 !room
             ) {
 
                 return null;
             }
-
 
             return {
 
@@ -10622,7 +8900,6 @@ function initGCF() {
                                         preference.seat
 
                                     );
-
 
                                 return {
 
@@ -10651,87 +8928,50 @@ function initGCF() {
 
     });
 
-
-    // ========================================================
-    // START GCF
-    // ========================================================
-
     setTimeout(
         update,
         200
     );
-
 
     setTimeout(
         update,
         500
     );
 
-
     setTimeout(
         update,
         900
     );
-
 
     setTimeout(
         update,
         1500
     );
 
-
     setTimeout(
         update,
         2500
     );
-
 
     log(
         `${SCRIPT_VERSION} GCF uruchomiona.`
     );
 }
 
-
-
-// ============================================================
-// ============================================================
-//
-// SPEKTRUM
-//
-// Sala Duża
-// Rząd 3 / miejsce 6
-//
-// ============================================================
-// ============================================================
-
 function initSpektrum() {
 
     const DEBUG =
         true;
 
-
     const AUTO_SELECT =
         true;
-
 
     const AUTO_SELECT_DELAY_MS =
         0;
 
-
     const CONFIG = {
-
-        'Sala Duża': [
-            {
-                row:
-                    3,
-
-                seat:
-                    6
-            }
-        ]
-
-    };
-
+    "Sala Duża": []
+};
 
     function getPreferences(
         roomName
@@ -10744,22 +8984,17 @@ function initSpektrum() {
         );
     }
 
-
     const SELECTOR =
         '[id^="location_preview_"] svg path';
-
 
     const FAVOURITE_CLASS =
         'cfs-spektrum-favourite';
 
-
     const FALLBACK_CLASS =
         'cfs-spektrum-fallback';
 
-
     const STYLE_ID =
         'cfs-spektrum-style';
-
 
     const state = {
 
@@ -10773,7 +9008,6 @@ function initSpektrum() {
             null
 
     };
-
 
     function log(
         ...args
@@ -10790,11 +9024,6 @@ function initSpektrum() {
         }
     }
 
-
-    // ========================================================
-    // STYLE
-    // ========================================================
-
     function ensureStyle() {
 
         if (
@@ -10806,16 +9035,13 @@ function initSpektrum() {
             return;
         }
 
-
         const style =
             document.createElement(
                 'style'
             );
 
-
         style.id =
             STYLE_ID;
-
 
         style.textContent = `
 
@@ -10833,7 +9059,6 @@ function initSpektrum() {
                     round
                     !important;
             }
-
 
             .${FALLBACK_CLASS} {
 
@@ -10856,16 +9081,10 @@ function initSpektrum() {
 
         `;
 
-
         document.head.appendChild(
             style
         );
     }
-
-
-    // ========================================================
-    // DETEKCJA SALI
-    // ========================================================
 
     function detectRoom() {
 
@@ -10874,7 +9093,6 @@ function initSpektrum() {
                 ?.innerText
             ||
             '';
-
 
         for (
             const roomName
@@ -10893,14 +9111,8 @@ function initSpektrum() {
             }
         }
 
-
         return null;
     }
-
-
-    // ========================================================
-    // SVG FOTELE
-    // ========================================================
 
     function getSeatPaths() {
 
@@ -10917,7 +9129,6 @@ function initSpektrum() {
                 const rect =
                     path
                         .getBoundingClientRect();
-
 
                 return {
 
@@ -10963,16 +9174,10 @@ function initSpektrum() {
         );
     }
 
-
-    // ========================================================
-    // RZĘDY
-    // ========================================================
-
     function buildRows() {
 
         const seats =
             getSeatPaths();
-
 
         if (
             !seats.length
@@ -10980,7 +9185,6 @@ function initSpektrum() {
 
             return [];
         }
-
 
         seats.sort(
             (
@@ -10991,14 +9195,11 @@ function initSpektrum() {
                 b.y
         );
 
-
         const rows =
             [];
 
-
         const tolerance =
             15;
-
 
         for (
             const seat
@@ -11015,7 +9216,6 @@ function initSpektrum() {
                         tolerance
                 );
 
-
             if (
                 !row
             ) {
@@ -11030,17 +9230,14 @@ function initSpektrum() {
 
                 };
 
-
                 rows.push(
                     row
                 );
             }
 
-
             row.seats.push(
                 seat
             );
-
 
             row.y =
 
@@ -11059,7 +9256,6 @@ function initSpektrum() {
                 row.seats.length;
         }
 
-
         rows.sort(
             (
                 a,
@@ -11068,12 +9264,6 @@ function initSpektrum() {
                 a.y -
                 b.y
         );
-
-
-        /*
-         * Spektrum:
-         * miejsce 1 po prawej.
-         */
 
         for (
             const row
@@ -11090,14 +9280,8 @@ function initSpektrum() {
             );
         }
 
-
         return rows;
     }
-
-
-    // ========================================================
-    // TARGET
-    // ========================================================
 
     function findSeatPreference(
         preference,
@@ -11108,12 +9292,10 @@ function initSpektrum() {
             return null;
         }
 
-
         const map =
             rows
             ||
             buildRows();
-
 
         const target =
             map[
@@ -11127,11 +9309,9 @@ function initSpektrum() {
                 ) - 1
             ];
 
-
         if (!target) {
             return null;
         }
-
 
         return {
             ...target,
@@ -11151,7 +9331,6 @@ function initSpektrum() {
         };
     }
 
-
     function findConfiguredSeat(
         roomName,
         index = 0
@@ -11162,7 +9341,6 @@ function initSpektrum() {
                 roomName
             );
 
-
         if (
             !preferences
             ||
@@ -11171,16 +9349,10 @@ function initSpektrum() {
             return null;
         }
 
-
         return findSeatPreference(
             preferences[index]
         );
     }
-
-
-    // ========================================================
-    // KOLOR
-    // ========================================================
 
     function getFill(
         path
@@ -11192,7 +9364,6 @@ function initSpektrum() {
 
             return '';
         }
-
 
         return (
 
@@ -11217,18 +9388,12 @@ function initSpektrum() {
         .toLowerCase();
     }
 
-
-    // ========================================================
-    // DOMINUJĄCY KOLOR
-    // ========================================================
-
     function getDominantFill(
         seats
     ) {
 
         const counts =
             new Map();
-
 
         for (
             const seat
@@ -11239,7 +9404,6 @@ function initSpektrum() {
                 getFill(
                     seat.path
                 );
-
 
             if (
                 !fill
@@ -11263,7 +9427,6 @@ function initSpektrum() {
                 continue;
             }
 
-
             counts.set(
 
                 fill,
@@ -11281,14 +9444,11 @@ function initSpektrum() {
             );
         }
 
-
         let bestFill =
             '';
 
-
         let bestCount =
             -1;
-
 
         for (
             const [
@@ -11306,20 +9466,13 @@ function initSpektrum() {
                 bestFill =
                     fill;
 
-
                 bestCount =
                     count;
             }
         }
 
-
         return bestFill;
     }
-
-
-    // ========================================================
-    // DOSTĘPNOŚĆ
-    // ========================================================
 
     function isNormalAvailableSeat(
         target
@@ -11330,12 +9483,10 @@ function initSpektrum() {
                 target.path
             );
 
-
         const dominantFill =
             getDominantFill(
                 target.allSeats
             );
-
 
         return Boolean(
 
@@ -11353,11 +9504,6 @@ function initSpektrum() {
         );
     }
 
-
-    // ========================================================
-    // KONTEKST
-    // ========================================================
-
     function syncContext(
         roomName
     ) {
@@ -11369,7 +9515,6 @@ function initSpektrum() {
             ||
             [];
 
-
         const preferenceKey =
             preferences
                 .map(
@@ -11378,12 +9523,10 @@ function initSpektrum() {
                 )
                 .join('>');
 
-
         const context =
             `${location.href}|` +
             `${roomName}|` +
             preferenceKey;
-
 
         if (
             state.context !==
@@ -11393,10 +9536,8 @@ function initSpektrum() {
             state.context =
                 context;
 
-
             state.attempted
                 .clear();
-
 
             if (
                 state.addToCartCleanup
@@ -11408,18 +9549,12 @@ function initSpektrum() {
                     null;
             }
 
-
             log(
                 'Nowy kontekst:',
                 context
             );
         }
     }
-
-
-    // ========================================================
-    // SVG CLICK
-    // ========================================================
 
     function dispatchSeatClick(
         path
@@ -11430,7 +9565,6 @@ function initSpektrum() {
         );
     }
 
-
     async function waitUntilSeatStable(
         preference,
         timeout = 4500
@@ -11439,14 +9573,11 @@ function initSpektrum() {
         const start =
             performance.now();
 
-
         let previous =
             null;
 
-
         let stableSince =
             null;
-
 
         while (
             performance.now() -
@@ -11458,7 +9589,6 @@ function initSpektrum() {
                 findSeatPreference(
                     preference
                 );
-
 
             if (
                 !fresh
@@ -11474,7 +9604,6 @@ function initSpektrum() {
                 stableSince =
                     null;
 
-
                 await new Promise(
                     resolve =>
                         requestAnimationFrame(
@@ -11482,15 +9611,12 @@ function initSpektrum() {
                         )
                 );
 
-
                 continue;
             }
-
 
             const rect =
                 fresh.path
                     .getBoundingClientRect();
-
 
             const current = {
                 left:
@@ -11502,7 +9628,6 @@ function initSpektrum() {
                 height:
                     rect.height
             };
-
 
             if (previous) {
 
@@ -11527,7 +9652,6 @@ function initSpektrum() {
                         previous.height
                     );
 
-
                 if (
                     movement <
                     0.35
@@ -11541,7 +9665,6 @@ function initSpektrum() {
                         stableSince =
                             performance.now();
                     }
-
 
                     if (
                         performance.now() -
@@ -11560,10 +9683,8 @@ function initSpektrum() {
                 }
             }
 
-
             previous =
                 current;
-
 
             await new Promise(
                 resolve =>
@@ -11573,31 +9694,17 @@ function initSpektrum() {
             );
         }
 
-
         return null;
     }
 
-
-    // ========================================================
-    // "DODAJ DO KOSZYKA" — SWEETALERT2
-    // ========================================================
-
     const normalize = lowerText;
 
-
     function findAddToCart() {
-
-        /*
-         * Spektrum pokazuje SweetAlert2.
-         * Najpierw korzystamy z jego pewnego selektora,
-         * ale zawsze weryfikujemy tekst przycisku.
-         */
 
         const directButton =
             document.querySelector(
                 '.swal2-confirm'
             );
-
 
         if (
             directButton
@@ -11619,7 +9726,6 @@ function initSpektrum() {
                 directButton
                     .getBoundingClientRect();
 
-
             if (
                 rect.width > 0
                 &&
@@ -11637,21 +9743,13 @@ function initSpektrum() {
             }
         }
 
-
-        /*
-         * Fallback zgodny z testem konsolowym,
-         * gdyby klasa SweetAlert2 kiedyś się zmieniła.
-         */
-
         const walker =
             document.createTreeWalker(
                 document.body,
                 NodeFilter.SHOW_TEXT
             );
 
-
         let node;
-
 
         while (
             (
@@ -11665,7 +9763,6 @@ function initSpektrum() {
                     node.nodeValue
                 );
 
-
             if (
                 text !==
                     'dodaj do koszyka!'
@@ -11677,20 +9774,16 @@ function initSpektrum() {
                 continue;
             }
 
-
             const range =
                 document.createRange();
-
 
             range.selectNodeContents(
                 node
             );
 
-
             const rect =
                 range
                     .getBoundingClientRect();
-
 
             if (
                 rect.width <= 0
@@ -11701,16 +9794,13 @@ function initSpektrum() {
                 continue;
             }
 
-
             const parent =
                 node.parentElement;
-
 
             let clickable =
                 parent?.closest(
                     'button, a, [role="button"], [onclick], input'
                 );
-
 
             if (
                 !clickable
@@ -11725,7 +9815,6 @@ function initSpektrum() {
                             rect.height / 2
                     );
 
-
                 clickable =
                     hit?.closest(
                         'button, a, [role="button"], [onclick], input'
@@ -11734,10 +9823,8 @@ function initSpektrum() {
                     hit;
             }
 
-
             clickable ||=
                 parent;
-
 
             return {
 
@@ -11748,10 +9835,8 @@ function initSpektrum() {
             };
         }
 
-
         return null;
     }
-
 
     function dispatchGenericClick(
         element
@@ -11764,11 +9849,9 @@ function initSpektrum() {
             return false;
         }
 
-
         const rect =
             element
                 .getBoundingClientRect();
-
 
         const options = {
 
@@ -11791,7 +9874,6 @@ function initSpektrum() {
 
         };
 
-
         for (
             const type
             of [
@@ -11809,10 +9891,8 @@ function initSpektrum() {
             );
         }
 
-
         return true;
     }
-
 
     function clickAddToCart(
         result
@@ -11826,7 +9906,6 @@ function initSpektrum() {
 
             return false;
         }
-
 
         try {
 
@@ -11844,13 +9923,11 @@ function initSpektrum() {
                 error
             );
 
-
             return dispatchGenericClick(
                 result.clickable
             );
         }
     }
-
 
     function armAddToCartAutoClick(
         timeout = 3000
@@ -11866,18 +9943,14 @@ function initSpektrum() {
                 null;
         }
 
-
         let finished =
             false;
-
 
         let timeoutId =
             null;
 
-
         let observer =
             null;
-
 
         function cleanup() {
 
@@ -11888,7 +9961,6 @@ function initSpektrum() {
                 observer.disconnect();
             }
 
-
             if (
                 timeoutId !== null
             ) {
@@ -11897,7 +9969,6 @@ function initSpektrum() {
                     timeoutId
                 );
             }
-
 
             if (
                 state.addToCartCleanup ===
@@ -11909,7 +9980,6 @@ function initSpektrum() {
             }
         }
 
-
         function tryClick() {
 
             if (
@@ -11919,10 +9989,8 @@ function initSpektrum() {
                 return true;
             }
 
-
             const result =
                 findAddToCart();
-
 
             if (
                 !result
@@ -11931,19 +9999,15 @@ function initSpektrum() {
                 return false;
             }
 
-
             finished =
                 true;
 
-
             cleanup();
-
 
             const clicked =
                 clickAddToCart(
                     result
                 );
-
 
             if (
                 clicked
@@ -11954,10 +10018,8 @@ function initSpektrum() {
                 );
             }
 
-
             return clicked;
         }
-
 
         observer =
             new MutationObserver(
@@ -11966,7 +10028,6 @@ function initSpektrum() {
                     tryClick();
                 }
             );
-
 
         observer.observe(
             document.body,
@@ -11981,14 +10042,8 @@ function initSpektrum() {
             }
         );
 
-
         state.addToCartCleanup =
             cleanup;
-
-
-        /*
-         * Jeżeli popup był już w DOM w chwili uzbrojenia.
-         */
 
         if (
             tryClick()
@@ -11996,7 +10051,6 @@ function initSpektrum() {
 
             return;
         }
-
 
         timeoutId =
             setTimeout(
@@ -12009,9 +10063,7 @@ function initSpektrum() {
                         return;
                     }
 
-
                     cleanup();
-
 
                     log(
                         'Nie pojawiło się okno "Dodaj do koszyka" w limicie czasu.'
@@ -12021,11 +10073,6 @@ function initSpektrum() {
                 timeout
             );
     }
-
-
-    // ========================================================
-    // AUTOSELECT
-    // ========================================================
 
     function maybeAutoSelect(
         roomName,
@@ -12039,7 +10086,6 @@ function initSpektrum() {
             return;
         }
 
-
         const key =
 
             `${roomName}:` +
@@ -12047,7 +10093,6 @@ function initSpektrum() {
             `R${target.row}:` +
 
             `M${target.seat}`;
-
 
         if (
             state.attempted
@@ -12059,7 +10104,6 @@ function initSpektrum() {
             return;
         }
 
-
         if (
             !isNormalAvailableSeat(
                 target
@@ -12069,21 +10113,13 @@ function initSpektrum() {
             return;
         }
 
-
         state.attempted
             .add(
                 key
             );
 
-
         setTimeout(
             async () => {
-
-                /*
-                 * Spektrum przez około 2 s animuje/zbliża mapę.
-                 * Nie czekamy sztywno 2 s — klikamy natychmiast,
-                 * gdy pozycja R3/M6 rzeczywiście się ustabilizuje.
-                 */
 
                 const fresh =
                     await waitUntilSeatStable(
@@ -12094,7 +10130,6 @@ function initSpektrum() {
                                 target.seat
                         }
                     );
-
 
                 if (
                     !fresh
@@ -12107,9 +10142,7 @@ function initSpektrum() {
                     return;
                 }
 
-
                 armAddToCartAutoClick();
-
 
                 dispatchSeatClick(
                     fresh.path
@@ -12120,27 +10153,19 @@ function initSpektrum() {
         );
     }
 
-
-    // ========================================================
-    // UPDATE
-    // ========================================================
-
     function update() {
 
         const roomName =
             detectRoom();
 
-
         if (!roomName) {
             return;
         }
-
 
         const preferences =
             getPreferences(
                 roomName
             );
-
 
         if (
             !preferences
@@ -12150,10 +10175,8 @@ function initSpektrum() {
             return;
         }
 
-
         const rows =
             buildRows();
-
 
         const targets =
             preferences
@@ -12168,16 +10191,13 @@ function initSpektrum() {
                     Boolean
                 );
 
-
         if (!targets.length) {
             return;
         }
 
-
         syncContext(
             roomName
         );
-
 
         document
             .querySelectorAll(
@@ -12194,7 +10214,6 @@ function initSpektrum() {
                 }
             );
 
-
         targets.forEach(
             (
                 target,
@@ -12210,7 +10229,6 @@ function initSpektrum() {
             }
         );
 
-
         const targetToSelect =
             targets.find(
                 target =>
@@ -12218,7 +10236,6 @@ function initSpektrum() {
                         target
                     )
             );
-
 
         if (
             targetToSelect
@@ -12230,7 +10247,6 @@ function initSpektrum() {
             );
         }
     }
-
 
     const calibration =
         installUniversalSeatCalibration({
@@ -12247,10 +10263,8 @@ function initSpektrum() {
                 const rows =
                     buildRows();
 
-
                 let best =
                     null;
-
 
                 rows.forEach(
                     (
@@ -12272,7 +10286,6 @@ function initSpektrum() {
                                         event.clientY
                                     );
 
-
                                 if (
                                     !best
                                     ||
@@ -12293,7 +10306,6 @@ function initSpektrum() {
                     }
                 );
 
-
                 if (
                     !best
                     ||
@@ -12302,7 +10314,6 @@ function initSpektrum() {
                 ) {
                     return null;
                 }
-
 
                 return {
                     row:
@@ -12321,19 +10332,13 @@ function initSpektrum() {
                 const roomName =
                     detectRoom();
 
-
                 if (!roomName) {
                     return;
                 }
 
-
-                // Po kalibracji tylko odświeżamy obrysy.
-                // Nie dodajemy od razu nowego miejsca do koszyka
-                // na bieżącym seansie.
                 syncContext(
                     roomName
                 );
-
 
                 const preferences =
                     getPreferences(
@@ -12341,7 +10346,6 @@ function initSpektrum() {
                     )
                     ||
                     [];
-
 
                 for (
                     const preference
@@ -12356,22 +10360,14 @@ function initSpektrum() {
                         );
                 }
 
-
                 update();
             }
 
         });
 
-
-    // ========================================================
-    // START
-    // ========================================================
-
     ensureStyle();
 
-
     let timer;
-
 
     const observer =
         new MutationObserver(
@@ -12381,7 +10377,6 @@ function initSpektrum() {
                     timer
                 );
 
-
                 timer =
                     setTimeout(
                         update,
@@ -12389,7 +10384,6 @@ function initSpektrum() {
                     );
             }
         );
-
 
     observer.observe(
         document.body,
@@ -12415,7 +10409,6 @@ function initSpektrum() {
         }
     );
 
-
     exposeApi({
 
         version: SCRIPT_VERSION,
@@ -12433,7 +10426,6 @@ function initSpektrum() {
             const roomName =
                 detectRoom();
 
-
             return roomName
 
                 ? findConfiguredSeat(
@@ -12445,66 +10437,41 @@ function initSpektrum() {
 
     });
 
-
     setTimeout(
         update,
         0
     );
-
 
     setTimeout(
         update,
         1000
     );
 
-
     setTimeout(
         update,
         2000
     );
-
 
     setTimeout(
         update,
         3500
     );
 
-
     log(
         `${SCRIPT_VERSION} Spektrum uruchomiona.`
     );
 }
-
-
-
-// ============================================================
-// ============================================================
-//
-// MULTIKINO
-//
-// Gdańsk + Wrocław Pasaż Grunwaldzki
-// Stabilna logika v7.3+ rozszerzona o profile kina
-//
-// ============================================================
-// ============================================================
 
 function initMultikino() {
 
     const DEBUG =
         true;
 
-
     const AUTO_SELECT_PREFERRED =
         true;
 
-
     const AUTO_SELECT_DELAY_MS =
         350;
-
-
-    // ========================================================
-    // PROFIL KINA
-    // ========================================================
 
     const pageContext =
         (
@@ -12520,7 +10487,6 @@ function initMultikino() {
         .trim()
         .toLowerCase();
 
-
     const IS_WROCLAW_PASAZ =
         pageContext.includes(
             'wrocław pasaż grunwaldzki'
@@ -12530,30 +10496,25 @@ function initMultikino() {
             'wroclaw pasaz grunwaldzki'
         );
 
-
     const CINEMA_PROFILE =
         IS_WROCLAW_PASAZ
             ? 'wroclaw-pasaz-grunwaldzki'
             : 'gdansk';
-
 
     const STORAGE_PREFIX =
         IS_WROCLAW_PASAZ
             ? 'cinemaSeats.multikino.wroclaw.pasazGrunwaldzki'
             : 'cinemaSeats.multikino.gdansk';
 
-
     const LEGACY_KEY =
         IS_WROCLAW_PASAZ
             ? null
             : 'cinemaFavouriteSeats_multikinoGdansk';
 
-
     const AUTO_SELECT_TYPE =
         IS_WROCLAW_PASAZ
             ? 'regular'
             : 'vip';
-
 
     const ROOM_NUMBERS =
         Array.from(
@@ -12572,7 +10533,6 @@ function initMultikino() {
                 )
         );
 
-
     const TYPES = [
 
         'vip',
@@ -12581,123 +10541,19 @@ function initMultikino() {
 
     ];
 
+    const GDANSK_DEFAULTS = {};
 
-    // ========================================================
-    // DEFAULTY
-    // ========================================================
-
-    const GDANSK_DEFAULTS = {
-
-        '2': {
-
-            vip:
-                'seat-19-9-16',
-
-            regular:
-                'seat-18-10-17'
-
-        },
-
-
-        '3': {
-
-            vip:
-                'seat-14-4-17',
-
-            regular:
-                'seat-16-3-15'
-
-        },
-
-
-        '5': {
-
-            vip:
-                'seat-12-4-10',
-
-            regular:
-                'seat-12-2-10'
-
-        },
-
-
-        '7': {
-
-            vip:
-                'seat-8-4-14',
-
-            regular:
-                'seat-11-6-11'
-
-        }
-
-    };
-
-
-    const WROCLAW_PASAZ_DEFAULTS = {
-
-        '1': {
-            regular: 'seat-10-3-6'
-        },
-
-        '2': {
-            regular: 'seat-22-8-7'
-        },
-
-        '3': {
-            regular: 'seat-24-11-8'
-        },
-
-        '4': {
-            regular: 'seat-12-3-6'
-        },
-
-        '5': {
-            regular: 'seat-22-5-2'
-        },
-
-        '6': {
-            regular: 'seat-22-8-7'
-        },
-
-        '7': {
-            regular: 'seat-17-5-7'
-        },
-
-        '8': {
-            regular: 'seat-14-3-4'
-        },
-
-        '9': {
-            regular: 'seat-27-12-11'
-        },
-
-        '10': {
-            regular: 'seat-11-4-12'
-        },
-
-        '11': {
-            regular: 'seat-14-3-2'
-        }
-
-    };
-
+    const WROCLAW_PASAZ_DEFAULTS = {};
 
     const DEFAULTS =
         IS_WROCLAW_PASAZ
             ? WROCLAW_PASAZ_DEFAULTS
             : GDANSK_DEFAULTS;
 
-
     console.log(
         '[Cinema Seats][Multikino] Profil:',
         CINEMA_PROFILE
     );
-
-
-    // ========================================================
-    // SELECTORY
-    // ========================================================
 
     const SELECTORS = {
 
@@ -12711,7 +10567,6 @@ function initMultikino() {
             'img[data-test="seat-icon-image"]'
 
     };
-
 
     const CLASSES = {
 
@@ -12735,7 +10590,6 @@ function initMultikino() {
 
     };
 
-
     const ALL_HIGHLIGHT_CLASSES = [
 
         CLASSES.vip,
@@ -12749,11 +10603,6 @@ function initMultikino() {
         CLASSES.calibrationRegular
 
     ];
-
-
-    // ========================================================
-    // LOG
-    // ========================================================
 
     function log(
         ...args
@@ -12770,7 +10619,6 @@ function initMultikino() {
         }
     }
 
-
     function warn(
         ...args
     ) {
@@ -12780,7 +10628,6 @@ function initMultikino() {
             ...args
         );
     }
-
 
     function fail(
         ...args
@@ -12792,11 +10639,6 @@ function initMultikino() {
         );
     }
 
-
-    // ========================================================
-    // STORAGE
-    // ========================================================
-
     function seatStorageKey(
         room,
         type
@@ -12807,7 +10649,6 @@ function initMultikino() {
         );
     }
 
-
     function getLegacyData() {
 
         if (
@@ -12817,7 +10658,6 @@ function initMultikino() {
             return {};
         }
 
-
         try {
 
             const raw =
@@ -12825,7 +10665,6 @@ function initMultikino() {
                     LEGACY_KEY,
                     {}
                 );
-
 
             if (
                 raw
@@ -12838,7 +10677,6 @@ function initMultikino() {
 
                 return raw;
             }
-
 
             if (
                 typeof raw ===
@@ -12853,7 +10691,6 @@ function initMultikino() {
                     JSON.parse(
                         raw
                     );
-
 
                 if (
                     parsed
@@ -12880,14 +10717,11 @@ function initMultikino() {
             );
         }
 
-
         return {};
     }
 
-
     const LEGACY_DATA =
         getLegacyData();
-
 
     function getDirectSavedSeat(
         room,
@@ -12925,11 +10759,9 @@ function initMultikino() {
 
             );
 
-
             return null;
         }
     }
-
 
     function getSavedSeat(
         room,
@@ -12942,7 +10774,6 @@ function initMultikino() {
                 type
             );
 
-
         try {
 
             const direct =
@@ -12950,7 +10781,6 @@ function initMultikino() {
                     key,
                     null
                 );
-
 
             if (
                 direct
@@ -12972,13 +10802,11 @@ function initMultikino() {
             );
         }
 
-
         const legacy =
 
             LEGACY_DATA
                 ?.[room]
                 ?.[type];
-
 
         if (
             legacy
@@ -13003,10 +10831,8 @@ function initMultikino() {
                 );
             }
 
-
             return legacy;
         }
-
 
         return (
 
@@ -13020,7 +10846,6 @@ function initMultikino() {
 
         );
     }
-
 
     function getSavedSeatSource(
         room,
@@ -13037,7 +10862,6 @@ function initMultikino() {
             return 'kalibracja';
         }
 
-
         if (
             LEGACY_DATA
                 ?.[room]
@@ -13046,7 +10870,6 @@ function initMultikino() {
 
             return 'legacy';
         }
-
 
         if (
             DEFAULTS
@@ -13057,10 +10880,8 @@ function initMultikino() {
             return 'default';
         }
 
-
         return 'brak';
     }
-
 
     function saveSeat(
         room,
@@ -13074,19 +10895,16 @@ function initMultikino() {
                 type
             );
 
-
         settings.set(
             key,
             dataTest
         );
-
 
         const verification =
             settings.get(
                 key,
                 null
             );
-
 
         if (
             verification !==
@@ -13098,20 +10916,13 @@ function initMultikino() {
             );
         }
 
-
         return true;
     }
-
-
-    // ========================================================
-    // STYLE
-    // ========================================================
 
     const style =
         document.createElement(
             'style'
         );
-
 
     style.textContent = `
 
@@ -13140,7 +10951,6 @@ function initMultikino() {
                 !important;
         }
 
-
         .${CLASSES.regular} {
 
             outline:
@@ -13165,7 +10975,6 @@ function initMultikino() {
                 !important;
         }
 
-
         .${CLASSES.unavailable} {
 
             outline:
@@ -13184,7 +10993,6 @@ function initMultikino() {
                 999997
                 !important;
         }
-
 
         .${CLASSES.calibrationVip} {
 
@@ -13209,7 +11017,6 @@ function initMultikino() {
                 !important;
         }
 
-
         .${CLASSES.calibrationRegular} {
 
             outline:
@@ -13233,7 +11040,6 @@ function initMultikino() {
                 !important;
         }
 
-
         body.${CLASSES.calibrationMode}
         ${SELECTORS.seat} {
 
@@ -13241,7 +11047,6 @@ function initMultikino() {
                 crosshair
                 !important;
         }
-
 
         #cfs-toast {
 
@@ -13303,34 +11108,24 @@ function initMultikino() {
 
     `;
 
-
     document.head.appendChild(
         style
     );
-
-
-    // ========================================================
-    // TOAST
-    // ========================================================
 
     const toast =
         document.createElement(
             'div'
         );
 
-
     toast.id =
         'cfs-toast';
-
 
     document.documentElement
         .appendChild(
             toast
         );
 
-
     let toastTimer;
-
 
     function showToast(
         text,
@@ -13339,17 +11134,14 @@ function initMultikino() {
     ) {
 
         toast.textContent =
-            text;
-
+            SeatKeeperI18n.message(text);
 
         toast.style.display =
             'block';
 
-
         clearTimeout(
             toastTimer
         );
-
 
         toastTimer =
             setTimeout(
@@ -13363,11 +11155,6 @@ function initMultikino() {
             );
     }
 
-
-    // ========================================================
-    // WIDOCZNOŚĆ
-    // ========================================================
-
     function isVisible(
         element
     ) {
@@ -13379,17 +11166,14 @@ function initMultikino() {
             return false;
         }
 
-
         const rect =
             element
                 .getBoundingClientRect();
-
 
         const css =
             window.getComputedStyle(
                 element
             );
-
 
         return (
 
@@ -13419,13 +11203,6 @@ function initMultikino() {
         );
     }
 
-
-    // ========================================================
-    // AUTO DETECT SALI
-    //
-    // Stabilny mechanizm z v7.2+
-    // ========================================================
-
     function detectRoom() {
 
         const elements = [
@@ -13436,10 +11213,8 @@ function initMultikino() {
 
         ];
 
-
         const candidates =
             [];
-
 
         for (
             const element
@@ -13453,7 +11228,6 @@ function initMultikino() {
 
                 continue;
             }
-
 
             const text =
 
@@ -13469,12 +11243,10 @@ function initMultikino() {
                     ' '
                 );
 
-
             const match =
                 text.match(
                     /^SALA\s*:?\s*(\d+)$/i
                 );
-
 
             if (
                 !match
@@ -13489,7 +11261,6 @@ function initMultikino() {
                 continue;
             }
 
-
             candidates.push({
 
                 room:
@@ -13502,14 +11273,12 @@ function initMultikino() {
             });
         }
 
-
         if (
             !candidates.length
         ) {
 
             return null;
         }
-
 
         if (
             candidates.length ===
@@ -13522,7 +11291,6 @@ function initMultikino() {
                 .room;
         }
 
-
         const visibleSeats = [
 
             ...document.querySelectorAll(
@@ -13534,7 +11302,6 @@ function initMultikino() {
             isVisible
         );
 
-
         if (
             !visibleSeats.length
         ) {
@@ -13545,22 +11312,17 @@ function initMultikino() {
                 .room;
         }
 
-
         let minX =
             Infinity;
-
 
         let minY =
             Infinity;
 
-
         let maxX =
             -Infinity;
 
-
         let maxY =
             -Infinity;
-
 
         for (
             const seat
@@ -13571,13 +11333,11 @@ function initMultikino() {
                 seat
                     .getBoundingClientRect();
 
-
             minX =
                 Math.min(
                     minX,
                     rect.left
                 );
-
 
             minY =
                 Math.min(
@@ -13585,13 +11345,11 @@ function initMultikino() {
                     rect.top
                 );
 
-
             maxX =
                 Math.max(
                     maxX,
                     rect.right
                 );
-
 
             maxY =
                 Math.max(
@@ -13599,7 +11357,6 @@ function initMultikino() {
                     rect.bottom
                 );
         }
-
 
         const seatsCenterX =
             (
@@ -13609,7 +11366,6 @@ function initMultikino() {
             /
             2;
 
-
         const seatsCenterY =
             (
                 minY +
@@ -13617,7 +11373,6 @@ function initMultikino() {
             )
             /
             2;
-
 
         const ranked =
             candidates.map(
@@ -13628,16 +11383,13 @@ function initMultikino() {
                             .element
                             .getBoundingClientRect();
 
-
                     const centerX =
                         rect.left +
                         rect.width / 2;
 
-
                     const centerY =
                         rect.top +
                         rect.height / 2;
-
 
                     return {
 
@@ -13658,7 +11410,6 @@ function initMultikino() {
                 }
             );
 
-
         ranked.sort(
             (
                 a,
@@ -13668,17 +11419,11 @@ function initMultikino() {
                 b.distance
         );
 
-
         return ranked[
             0
         ]
             .room;
     }
-
-
-    // ========================================================
-    // FIND SEAT
-    // ========================================================
 
     function findSeat(
         dataTest
@@ -13691,7 +11436,6 @@ function initMultikino() {
             return null;
         }
 
-
         const candidates = [
 
             ...document.querySelectorAll(
@@ -13703,7 +11447,6 @@ function initMultikino() {
             )
 
         ];
-
 
         return (
 
@@ -13718,11 +11461,6 @@ function initMultikino() {
         );
     }
 
-
-    // ========================================================
-    // SELECTED
-    // ========================================================
-
     function isSelected(
         button
     ) {
@@ -13732,14 +11470,12 @@ function initMultikino() {
                 SELECTORS.seatImage
             );
 
-
         const src =
             (
                 img?.src ||
                 ''
             )
             .toLowerCase();
-
 
         return (
 
@@ -13770,11 +11506,6 @@ function initMultikino() {
         );
     }
 
-
-    // ========================================================
-    // AVAILABLE
-    // ========================================================
-
     function isAvailable(
         button
     ) {
@@ -13786,7 +11517,6 @@ function initMultikino() {
             return false;
         }
 
-
         if (
             button.getAttribute(
                 'aria-disabled'
@@ -13797,7 +11527,6 @@ function initMultikino() {
             return false;
         }
 
-
         if (
             isSelected(
                 button
@@ -13807,12 +11536,10 @@ function initMultikino() {
             return true;
         }
 
-
         const img =
             button.querySelector(
                 SELECTORS.seatImage
             );
-
 
         const diagnostic = [
 
@@ -13838,7 +11565,6 @@ function initMultikino() {
             ' '
         )
         .toLowerCase();
-
 
         const unavailable = [
 
@@ -13866,7 +11592,6 @@ function initMultikino() {
 
         ];
 
-
         return !unavailable.some(
             word =>
                 diagnostic.includes(
@@ -13874,11 +11599,6 @@ function initMultikino() {
                 )
         );
     }
-
-
-    // ========================================================
-    // HIGHLIGHTS
-    // ========================================================
 
     function clearHighlights() {
 
@@ -13908,7 +11628,6 @@ function initMultikino() {
             );
     }
 
-
     function applySeatHighlight(
         button,
         type
@@ -13921,7 +11640,6 @@ function initMultikino() {
             return;
         }
 
-
         if (
             !isAvailable(
                 button
@@ -13932,10 +11650,8 @@ function initMultikino() {
                 CLASSES.unavailable
             );
 
-
             return;
         }
-
 
         const isPrimary =
             IS_WROCLAW_PASAZ
@@ -13943,7 +11659,6 @@ function initMultikino() {
                     'regular'
                 : type ===
                     'vip';
-
 
         button.classList.add(
 
@@ -13953,11 +11668,6 @@ function initMultikino() {
 
         );
     }
-
-
-    // ========================================================
-    // CALIBRATION
-    // ========================================================
 
     const calibration = {
 
@@ -13975,11 +11685,6 @@ function initMultikino() {
 
     };
 
-
-    // ========================================================
-    // AUTOSELECT STATE
-    // ========================================================
-
     const autoSelectState = {
 
         context:
@@ -13990,14 +11695,12 @@ function initMultikino() {
 
     };
 
-
     function syncAutoSelectContext(
         room
     ) {
 
         const context =
             `${location.href}|room:${room}`;
-
 
         if (
             autoSelectState
@@ -14008,17 +11711,11 @@ function initMultikino() {
             autoSelectState.context =
                 context;
 
-
             autoSelectState
                 .attempted
                 .clear();
         }
     }
-
-
-    // ========================================================
-    // AUTOSELECT VIP
-    // ========================================================
 
     function maybeAutoSelectVip(
         room,
@@ -14045,7 +11742,6 @@ function initMultikino() {
             return;
         }
 
-
         if (
             isSelected(
                 button
@@ -14061,10 +11757,8 @@ function initMultikino() {
             return;
         }
 
-
         const attemptKey =
             `${room}:${dataTest}`;
-
 
         if (
             autoSelectState
@@ -14077,13 +11771,11 @@ function initMultikino() {
             return;
         }
 
-
         autoSelectState
             .attempted
             .add(
                 attemptKey
             );
-
 
         setTimeout(
             () => {
@@ -14095,7 +11787,6 @@ function initMultikino() {
                     return;
                 }
 
-
                 if (
                     !isVisible(
                         button
@@ -14104,7 +11795,6 @@ function initMultikino() {
 
                     return;
                 }
-
 
                 if (
                     isSelected(
@@ -14115,7 +11805,6 @@ function initMultikino() {
                     return;
                 }
 
-
                 if (
                     !isAvailable(
                         button
@@ -14125,18 +11814,12 @@ function initMultikino() {
                     return;
                 }
 
-
                 button.click();
 
             },
             AUTO_SELECT_DELAY_MS
         );
     }
-
-
-    // ========================================================
-    // UPDATE
-    // ========================================================
 
     function updateHighlights() {
 
@@ -14147,10 +11830,8 @@ function initMultikino() {
             return;
         }
 
-
         const room =
             detectRoom();
-
 
         if (
             !room
@@ -14159,14 +11840,11 @@ function initMultikino() {
             return;
         }
 
-
         syncAutoSelectContext(
             room
         );
 
-
         clearHighlights();
-
 
         const rows =
             TYPES.map(
@@ -14178,18 +11856,15 @@ function initMultikino() {
                             type
                         );
 
-
                     const button =
                         findSeat(
                             dataTest
                         );
 
-
                     applySeatHighlight(
                         button,
                         type
                     );
-
 
                     if (
                         type ===
@@ -14210,7 +11885,6 @@ function initMultikino() {
 
                         );
                     }
-
 
                     return {
 
@@ -14251,7 +11925,6 @@ function initMultikino() {
                 }
             );
 
-
         if (
             DEBUG
         ) {
@@ -14262,16 +11935,10 @@ function initMultikino() {
         }
     }
 
-
-    // ========================================================
-    // START KALIBRACJI
-    // ========================================================
-
     function startCalibration() {
 
         const room =
             detectRoom();
-
 
         if (
             !room
@@ -14281,29 +11948,22 @@ function initMultikino() {
                 'Nie udało się automatycznie wykryć sali.'
             );
 
-
             return;
         }
-
 
         calibration.active =
             true;
 
-
         calibration.room =
             room;
-
 
         calibration.step =
             'vip';
 
-
         calibration.vipButton =
             null;
 
-
         clearHighlights();
-
 
         document.body
             .classList
@@ -14311,16 +11971,10 @@ function initMultikino() {
                 CLASSES.calibrationMode
             );
 
-
         showToast(
             `Sala ${room}: kliknij ulubiony fotel VIP`
         );
     }
-
-
-    // ========================================================
-    // STOP KALIBRACJI
-    // ========================================================
 
     function stopCalibration(
         cancelled =
@@ -14330,25 +11984,20 @@ function initMultikino() {
         calibration.active =
             false;
 
-
         calibration.room =
             null;
-
 
         calibration.step =
             null;
 
-
         calibration.vipButton =
             null;
-
 
         document.body
             .classList
             .remove(
                 CLASSES.calibrationMode
             );
-
 
         if (
             cancelled
@@ -14359,22 +12008,15 @@ function initMultikino() {
             );
         }
 
-
         autoSelectState
             .attempted
             .clear();
-
 
         setTimeout(
             updateHighlights,
             150
         );
     }
-
-
-    // ========================================================
-    // F8 / ESC
-    // ========================================================
 
     document.addEventListener(
 
@@ -14393,7 +12035,6 @@ function initMultikino() {
 
                 event.stopImmediatePropagation();
 
-
                 if (
                     calibration.active
                 ) {
@@ -14409,10 +12050,8 @@ function initMultikino() {
                     startCalibration();
                 }
 
-
                 return;
             }
-
 
             if (
                 event.key ===
@@ -14427,7 +12066,6 @@ function initMultikino() {
 
                 event.stopPropagation();
 
-
                 stopCalibration(
                     true
                 );
@@ -14437,11 +12075,6 @@ function initMultikino() {
 
         true
     );
-
-
-    // ========================================================
-    // KLIK KALIBRACJI
-    // ========================================================
 
     document.addEventListener(
 
@@ -14456,10 +12089,8 @@ function initMultikino() {
                 return;
             }
 
-
             const target =
                 event.target;
-
 
             if (
                 !(
@@ -14471,12 +12102,10 @@ function initMultikino() {
                 return;
             }
 
-
             const button =
                 target.closest(
                     SELECTORS.seat
                 );
-
 
             if (
                 !button
@@ -14485,17 +12114,14 @@ function initMultikino() {
                 return;
             }
 
-
             event.preventDefault();
 
             event.stopPropagation();
 
             event.stopImmediatePropagation();
 
-
             const dataTest =
                 button.dataset.test;
-
 
             if (
                 !dataTest
@@ -14505,14 +12131,8 @@ function initMultikino() {
                     'Nie udało się odczytać identyfikatora fotela.'
                 );
 
-
                 return;
             }
-
-
-            // -----------------------------------------------
-            // VIP
-            // -----------------------------------------------
 
             if (
                 calibration.step ===
@@ -14531,19 +12151,15 @@ function initMultikino() {
 
                     );
 
-
                     calibration.vipButton =
                         button;
-
 
                     button.classList.add(
                         CLASSES.calibrationVip
                     );
 
-
                     calibration.step =
                         'regular';
-
 
                     showToast(
 
@@ -14564,20 +12180,13 @@ function initMultikino() {
                         error
                     );
 
-
                     showToast(
                         '❌ Nie udało się zapisać VIP.'
                     );
                 }
 
-
                 return;
             }
-
-
-            // -----------------------------------------------
-            // REGULAR
-            // -----------------------------------------------
 
             if (
                 calibration.step ===
@@ -14593,10 +12202,8 @@ function initMultikino() {
                         'To jest już VIP. Kliknij inny fotel regular.'
                     );
 
-
                     return;
                 }
-
 
                 try {
 
@@ -14610,15 +12217,12 @@ function initMultikino() {
 
                     );
 
-
                     button.classList.add(
                         CLASSES.calibrationRegular
                     );
 
-
                     const room =
                         calibration.room;
-
 
                     showToast(
 
@@ -14628,7 +12232,6 @@ function initMultikino() {
                         5000
 
                     );
-
 
                     setTimeout(
                         () => {
@@ -14651,7 +12254,6 @@ function initMultikino() {
                         error
                     );
 
-
                     showToast(
                         '❌ Nie udało się zapisać REGULAR.'
                     );
@@ -14663,16 +12265,10 @@ function initMultikino() {
         true
     );
 
-
-    // ========================================================
-    // BACKUP
-    // ========================================================
-
     function buildEffectiveConfig() {
 
         const config =
             {};
-
 
         for (
             const room
@@ -14685,13 +12281,11 @@ function initMultikino() {
                     'vip'
                 );
 
-
             const regular =
                 getSavedSeat(
                     room,
                     'regular'
                 );
-
 
             if (
                 vip
@@ -14717,16 +12311,13 @@ function initMultikino() {
             }
         }
 
-
         return config;
     }
-
 
     function showConfig() {
 
         const rows =
             [];
-
 
         for (
             const room
@@ -14765,15 +12356,12 @@ function initMultikino() {
             });
         }
 
-
         console.table(
             rows
         );
 
-
         return rows;
     }
-
 
     function exportConfig() {
 
@@ -14793,7 +12381,6 @@ function initMultikino() {
 
         };
 
-
         const json =
             JSON.stringify(
                 backup,
@@ -14801,20 +12388,16 @@ function initMultikino() {
                 2
             );
 
-
         console.log(
             '[Cinema Seats] BACKUP:'
         );
-
 
         console.log(
             json
         );
 
-
         return json;
     }
-
 
     function importConfig(
         input
@@ -14822,7 +12405,6 @@ function initMultikino() {
 
         let parsed =
             input;
-
 
         if (
             typeof input ===
@@ -14846,7 +12428,6 @@ function initMultikino() {
             }
         }
 
-
         const rooms =
 
             parsed?.rooms
@@ -14854,7 +12435,6 @@ function initMultikino() {
             ||
 
             parsed;
-
 
         if (
             !rooms
@@ -14870,10 +12450,8 @@ function initMultikino() {
             );
         }
 
-
         let savedCount =
             0;
-
 
         for (
             const room
@@ -14885,14 +12463,12 @@ function initMultikino() {
                     room
                 ];
 
-
             if (
                 !roomData
             ) {
 
                 continue;
             }
-
 
             for (
                 const type
@@ -14902,7 +12478,6 @@ function initMultikino() {
                 const dataTest =
                     roomData
                         ?.[type];
-
 
                 if (
                     typeof dataTest !==
@@ -14918,30 +12493,24 @@ function initMultikino() {
                     continue;
                 }
 
-
                 saveSeat(
                     room,
                     type,
                     dataTest
                 );
 
-
                 savedCount++;
             }
         }
-
 
         autoSelectState
             .attempted
             .clear();
 
-
         updateHighlights();
-
 
         return savedCount;
     }
-
 
     function clearRoom(
         roomInput
@@ -14951,7 +12520,6 @@ function initMultikino() {
             String(
                 roomInput
             );
-
 
         if (
             !ROOM_NUMBERS.includes(
@@ -14963,7 +12531,6 @@ function initMultikino() {
                 `Numer sali musi być od 1 do ${ROOM_NUMBERS.length}.`
             );
         }
-
 
         for (
             const type
@@ -14980,24 +12547,19 @@ function initMultikino() {
             );
         }
 
-
         autoSelectState
             .attempted
             .clear();
 
-
         updateHighlights();
-
 
         return true;
     }
-
 
     function autoSelectVipNow() {
 
         const room =
             detectRoom();
-
 
         if (
             !room
@@ -15006,19 +12568,16 @@ function initMultikino() {
             return false;
         }
 
-
         const dataTest =
             getSavedSeat(
                 room,
                 AUTO_SELECT_TYPE
             );
 
-
         const button =
             findSeat(
                 dataTest
             );
-
 
         if (
             !button
@@ -15027,13 +12586,11 @@ function initMultikino() {
             return false;
         }
 
-
         autoSelectState
             .attempted
             .delete(
                 `${room}:${dataTest}`
             );
-
 
         maybeAutoSelectVip(
 
@@ -15045,14 +12602,8 @@ function initMultikino() {
 
         );
 
-
         return true;
     }
-
-
-    // ========================================================
-    // API MULTIKINO
-    // ========================================================
 
     exposeApi({
 
@@ -15085,13 +12636,7 @@ function initMultikino() {
 
     });
 
-
-    // ========================================================
-    // OBSERVER
-    // ========================================================
-
     let timer;
-
 
     const observer =
         new MutationObserver(
@@ -15104,11 +12649,9 @@ function initMultikino() {
                     return;
                 }
 
-
                 clearTimeout(
                     timer
                 );
-
 
                 timer =
                     setTimeout(
@@ -15117,7 +12660,6 @@ function initMultikino() {
                     );
             }
         );
-
 
     observer.observe(
         document.body,
@@ -15151,28 +12693,20 @@ function initMultikino() {
         }
     );
 
-
-    // ========================================================
-    // START MULTIKINO
-    // ========================================================
-
     setTimeout(
         updateHighlights,
         400
     );
-
 
     setTimeout(
         updateHighlights,
         1000
     );
 
-
     setTimeout(
         updateHighlights,
         2000
     );
-
 
     log(
         `${SCRIPT_VERSION} Multikino uruchomiona.`
