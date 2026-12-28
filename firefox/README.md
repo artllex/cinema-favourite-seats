@@ -7,7 +7,7 @@
 - **No built-in favourite seats.** A fresh installation selects nothing until you calibrate with F8 or import your own settings.
 - Polish and English, selected in the settings page. Your choice persists and applies to calibration messages on cinema pages too.
 - A dark interface matching the other Artllex extensions.
-- An About card: **Arkadiusz Pajda · Artllex · 2026**, with [GitHub](https://github.com/Artllex) and [LinkedIn](https://www.linkedin.com/in/arkadiusz-pajda).
+- An About card: **Arkadiusz Pajda · Artllex · 2026**, with [GitHub](https://github.com/artllex) and [LinkedIn](https://www.linkedin.com/in/arkadiusz-pajda).
 - Searchable saved cinema/auditorium entries and local JSON backup/import.
 - All nine cinema integrations retained; existing saved preferences stay in Firefox storage.
 

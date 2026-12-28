@@ -61,7 +61,7 @@ test('calibration and errors are localized, including Multikino prompts',async()
 test('about card identifies author and dark styles are the default',async()=>{
  const p=page();await tick();const about=p.document.getElementById('about');
  assert.match(about.textContent,/Arkadiusz Pajda/);assert.match(about.textContent,/Artllex/);assert.match(about.textContent,/2026/);
- assert.equal(about.querySelector('a').getAttribute('href'),'https://github.com/Artllex'); assert.ok(about.querySelector('a[href="https://www.linkedin.com/in/arkadiusz-pajda"]'));
+ assert.equal(about.querySelector('a').getAttribute('href'),'https://github.com/artllex'); assert.ok(about.querySelector('a[href="https://www.linkedin.com/in/arkadiusz-pajda"]'));
  const css=fs.readFileSync(path.join(ext,'ui.css'),'utf8');assert.match(css,/color-scheme:dark/);assert.match(css,/#111318/);
 });
 test('shipped content contains no hardcoded favourite seats or seat-dependent room heuristics',()=>{
