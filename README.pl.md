@@ -12,6 +12,6 @@ Obsługuje europejskie kina — obecne integracje obejmują polskie strony: Mult
 
 Ustawienia pozostają lokalnie w Firefoksie. Bez analityki, konta i przesyłania ustawień na serwer. Dostęp do stron jest ograniczony do obsługiwanych domen kin. Rozszerzenie nie kupuje biletów ani nie dokonuje płatności. Nie wymaga Violentmonkey.
 
-Firefox na komputerze, wersja 142 lub nowsza. Nie jest oficjalnym produktem wymienionych kin. Autor: Arkadiusz Pajda (Artllex), 2026. Licencja MIT.
+Firefox na komputerze, wersja 142 lub nowsza. Nie jest oficjalnym produktem wymienionych kin. Autor: Arkadiusz Pajda (artllex), 2026. Licencja MIT.
 
 [Dokumentacja instalacji (EN)](firefox/README.md) · [English](README.md) · [Licencja MIT](LICENSE)

@@ -6,8 +6,8 @@
 
 - **No built-in favourite seats.** A fresh installation selects nothing until you calibrate with F8 or import your own settings.
 - Polish and English, selected in the settings page. Your choice persists and applies to calibration messages on cinema pages too.
-- A dark interface matching the other Artllex extensions.
-- An About card: **Arkadiusz Pajda · Artllex · 2026**, with [GitHub](https://github.com/artllex) and [LinkedIn](https://www.linkedin.com/in/arkadiusz-pajda).
+- A dark interface matching the other artllex extensions.
+- An About card: **Arkadiusz Pajda · artllex · 2026**, with [GitHub](https://github.com/artllex) and [LinkedIn](https://www.linkedin.com/in/arkadiusz-pajda).
 - Searchable saved cinema/auditorium entries and local JSON backup/import.
 - All nine cinema integrations retained; existing saved preferences stay in Firefox storage.
 
@@ -65,10 +65,10 @@ npm run build
 
 The pnpm lockfile is also included; `pnpm install --frozen-lockfile` reproduces the dependency resolution. Tests cover native storage, cross-cinema backup compatibility, both UI languages, language persistence, import preview/cancellation/apply, author metadata and absence of embedded favourite seats. Live cinema booking flows have not been verified as part of this update.
 
-© 2026 Arkadiusz Pajda · Artllex
+© 2026 Arkadiusz Pajda · artllex
 
 ## License
 
-MIT — Copyright (c) 2026 Arkadiusz Pajda (Artllex). See [LICENSE](../LICENSE).
+MIT — Copyright (c) 2026 Arkadiusz Pajda (artllex). See [LICENSE](../LICENSE).
 
 [English store description](publication/description.en.txt) · [Polski opis](publication/description.pl.txt)

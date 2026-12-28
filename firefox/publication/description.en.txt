@@ -10,4 +10,4 @@ Supports European cinemas — current integrations cover Polish booking websites
 
 Settings stay locally in Firefox. No analytics, account or settings uploads. Website access is restricted to supported cinema domains. The extension does not buy tickets or make payments. Violentmonkey is not required.
 
-Firefox Desktop 142 or later. Not affiliated with the listed cinemas. By Arkadiusz Pajda (Artllex), 2026. MIT License.
+Firefox Desktop 142 or later. Not affiliated with the listed cinemas. By Arkadiusz Pajda (artllex), 2026. MIT License.
