@@ -7,20 +7,17 @@
 - **No built-in favourite seats.** A fresh installation selects nothing until you calibrate with F8 or import your own settings.
 - Polish and English, selected in the settings page. Your choice persists and applies to calibration messages on cinema pages too.
 - A dark interface matching the other artllex extensions.
-- An About card: **Arkadiusz Pajda · artllex · 2026**, with [GitHub](https://github.com/artllex) and [LinkedIn](https://www.linkedin.com/in/arkadiusz-pajda).
+- An About card: **Arkadiusz Pajda Â· artllex Â· 2026**, with [GitHub](https://github.com/artllex) and [LinkedIn](https://www.linkedin.com/in/arkadiusz-pajda).
 - Searchable saved cinema/auditorium entries and local JSON backup/import.
 - All nine cinema integrations retained; existing saved preferences stay in Firefox storage.
 
-## Install the unsigned development build
+## Install SeatKeeper
 
 Requires Firefox Desktop 142 or newer.
 
-1. Download and extract [seatkeeper-1.1.0-firefox-unsigned.zip](releases/seatkeeper-1.1.0-firefox-unsigned.zip).
-2. Open `about:debugging#/runtime/this-firefox`.
-3. Choose **Load Temporary Add-on…** and select the extracted `manifest.json`.
-4. Allow access to supported cinema websites when prompted, then reload those pages.
-
-This temporary development installation is removed when Firefox restarts. Permanent installation in regular Firefox requires Mozilla signing. For private distribution, choose **unlisted / self-distributed** signing. This build has not been signed. See [Mozilla signing documentation](https://extensionworkshop.com/documentation/publish/signing-and-distribution-overview/).
+1. Install from [Mozilla Add-ons](https://addons.mozilla.org/firefox/addon/seatkeeper/) or download the [Mozilla-signed XPI](https://github.com/artllex/cinema-favourite-seats/releases/download/v1.1.0/seatkeeper-1.1.0-firefox.xpi).
+2. For a local XPI, choose **Install Add-on From File** in Firefox's Add-ons Manager.
+3. Allow access to supported cinema websites when prompted, then reload those pages.
 
 When updating, retain the same extension ID and Firefox profile to preserve saved settings; exporting first provides a separate copy. Do not run SeatKeeper and the old userscript together.
 
@@ -34,7 +31,7 @@ A fresh installation has no default seats, including no generic VI/1 or VI/2 sel
 
 ## Import and export
 
-Open the toolbar popup and choose **Seats and settings backups** / **Miejsca i kopie ustawień**.
+Open the toolbar popup and choose **Seats and settings backups** / **Miejsca i kopie ustawieĹ„**.
 
 Export creates one JSON file containing saved preferences for all cinema/auditorium keys. Import validates the complete file, previews entries and overwrites, and preserves unrelated settings. Files exported by the Cinema Favourite Seats 10.2 menu remain compatible; the older console-only Multikino format is not supported.
 
@@ -44,7 +41,7 @@ After importing, reload cinema pages at a convenient time: reloading can change 
 
 ## Supported cinemas
 
-Multikino, Kino Spektrum, Gdyńskie Centrum Filmowe, Museum of the Second World War, Instytut Kultury Miejskiej, Helios, Cinema One, Cinema City and Kino Nowe Horyzonty. Support is limited to the implemented profiles and page layouts.
+Multikino, Kino Spektrum, GdyĹ„skie Centrum Filmowe, Museum of the Second World War, Instytut Kultury Miejskiej, Helios, Cinema One, Cinema City and Kino Nowe Horyzonty. Support is limited to the implemented profiles and page layouts.
 
 ## Privacy and permissions
 
@@ -65,10 +62,10 @@ npm run build
 
 The pnpm lockfile is also included; `pnpm install --frozen-lockfile` reproduces the dependency resolution. Tests cover native storage, cross-cinema backup compatibility, both UI languages, language persistence, import preview/cancellation/apply, author metadata and absence of embedded favourite seats. Live cinema booking flows have not been verified as part of this update.
 
-© 2026 Arkadiusz Pajda · artllex
+Â© 2026 Arkadiusz Pajda Â· artllex
 
 ## License
 
-MIT — Copyright (c) 2026 Arkadiusz Pajda (artllex). See [LICENSE](../LICENSE).
+MIT â€” Copyright (c) 2026 Arkadiusz Pajda (artllex). See [LICENSE](../LICENSE).
 
-[English store description](publication/description.en.txt) · [Polski opis](publication/description.pl.txt)
+[English store description](publication/description.en.txt) Â· [Polski opis](publication/description.pl.txt)
